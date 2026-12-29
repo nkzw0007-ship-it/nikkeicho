@@ -1,14 +1,14 @@
 /* 日計帳 サービスワーカー（電波がなくてもアプリを開けるようにする）
  *
  * ■ アプリを更新したとき（index.html・アイコン・manifest を変えたとき）
- *   下の CACHE の番号を 1 つ上げる（例："nikkeicho-v1" → "nikkeicho-v2"）。
+ *   下の CACHE の番号を 1 つ上げる（例："nikkeicho-v2" → "nikkeicho-v3"）。
  *   次にアプリを開いたとき新しい sw.js が入り、古い "nikkeicho-" の置き場所は自動で消えます。
  *   ※ index.html は毎回まずネットから最新を取りに行くので、番号を上げ忘れても画面は新しくなります。
  *     アイコン・manifest は置いてあるものを使うため、変えたときは必ず番号を上げてください。
  *
  * ■ 記録データ（localStorage / IndexedDB）はここでは一切扱いません。
  */
-const CACHE = "nikkeicho-v1";
+const CACHE = "nikkeicho-v3";
 const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const INDEX = "./index.html";
 const NET_TIMEOUT = 3500;   // 画面（index.html）をネットから取るのを待つ時間（ミリ秒）

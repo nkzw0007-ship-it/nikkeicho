@@ -175,6 +175,43 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
 .tabs button svg { width: 22px; height: 22px; }
 .tabs button[aria-current="page"] { color: var(--accent); font-weight: 700; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh) + 84px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 14px; z-index: 9; width: max-content; max-width: 90vw; box-shadow: 0 4px 14px var(--shadow); }
+input.notToday { border-color: var(--out); color: var(--out); font-weight: 700; }
+.li-a.furi { color: var(--muted); font-weight: 400; }
+.li-a small { display: block; font-size: 10.5px; }
+.amtWrap.bad { border-color: var(--out); box-shadow: 0 0 0 1px var(--out); }
+.toast .undo { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: 4px 2px; margin-left: 4px; min-height: 32px; cursor: pointer; }
+/* 得意先ボタン（売上） */
+.clients { display: grid; gap: 6px; }
+.sublbl { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: -2px; }
+.cchips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cchips button { min-height: 52px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--in); background: var(--in-soft); text-align: left; cursor: pointer; line-height: 1.3; min-width: 0; }
+.cchips button b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--in); }
+.cchips button small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cchips button[aria-pressed="true"] { background: var(--in); }
+.cchips button[aria-pressed="true"] b, .cchips button[aria-pressed="true"] small { color: var(--accent-ink); }
+.cchips button.recv { border-style: dashed; background: var(--surface); }
+.cchips button.add { border-style: dashed; background: var(--surface); color: var(--in); font-weight: 700; font-size: 13.5px; text-align: center; }
+.cchips button.add.wide { grid-column: 1 / -1; min-height: 46px; }
+.list li.cl { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* 領収書の読み取り */
+.ocrBtn { width: 100%; min-height: 52px; border-style: dashed; font-size: 15px; gap: 6px; }
+.ocrBox { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; display: grid; gap: 10px; background: var(--in-soft); }
+.ocrMsg { margin: 0; font-size: 14px; font-weight: 700; white-space: pre-line; }
+.ocrBar { height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.ocrBar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.ocrRes { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; font-size: 14px; background: var(--surface); border-radius: 8px; padding: 10px 12px; }
+.ocrRes dt { color: var(--muted); font-size: 12.5px; font-weight: 700; padding-top: 1px; }
+.ocrRes dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.ocrRes dd small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.ocrRes dd.none { color: var(--out); }
+.achips { display: flex; flex-wrap: wrap; gap: 6px; }
+.achips button { min-height: 42px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-variant-numeric: tabular-nums; font-size: 14.5px; cursor: pointer; }
+.achips button small { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
+.achips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.achips button[aria-pressed="true"] small { color: inherit; }
+.ocrWarn { margin: 0; padding-left: 1.2em; font-size: 13px; color: var(--out); display: grid; gap: 3px; }
+.ocrRaw > summary { cursor: pointer; font-size: 13px; color: var(--accent); min-height: 36px; display: flex; align-items: center; }
+.ocrRaw pre { margin: 0; max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; background: var(--surface); border-radius: 6px; padding: 8px; font-family: var(--font); }
 @media (prefers-reduced-motion: no-preference) { .seg button, .chips button, .quick button { transition: background-color .12s, color .12s; } }
 </style>
 </head>
@@ -200,6 +237,7 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
       <div class="wa"><span id="dWa"></span><span id="dWarn" class="warnTxt" hidden></span></div>
     </div>
 
+    <p class="note" id="setupNote" hidden><span>はじめに「設定」で、記帳を始める日と、その日の朝の現金を入れてください（前日繰越の計算に使います）。</span><button type="button" class="linkbtn" id="setupGo">設定する</button></p>
     <p class="note" id="bkNote" hidden><span id="bkNoteTxt"></span><button type="button" class="linkbtn" id="bkGo">バックアップする</button></p>
 
     <form id="entryForm" class="card" novalidate>
@@ -207,7 +245,28 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
       <p class="steps" id="steps">① 近いものを選ぶ → ② 金額を入れる → ③「登録」</p>
       <div class="qgrp in">お金が入った（入金）</div>
       <div class="quick" id="quickIn"></div>
+      <div class="clients" id="clientBox">
+        <div class="sublbl">得意先の売上（名前と金額が入ります）</div>
+        <div class="cchips" id="clientChips"></div>
+      </div>
       <div class="qgrp out">お金が出た（出金）</div>
+      <div class="row ocrRow">
+        <label class="btn2 ocrBtn" for="ocrFile" id="ocrLabel" tabindex="0" role="button"><span aria-hidden="true">📷</span> 領収書・レシートを読み取る</label>
+        <input type="file" id="ocrFile" class="vh" accept="image/*">
+      </div>
+      <div class="ocrBox" id="ocrBox" hidden>
+        <p class="ocrMsg" id="ocrMsg" role="status" aria-live="polite"></p>
+        <div class="ocrBar" id="ocrBar" hidden><i id="ocrBarIn"></i></div>
+        <dl class="ocrRes" id="ocrRes" hidden></dl>
+        <div class="field" id="ocrAmtBox" hidden>
+          <div class="lbl" id="ocrAmtLbl">金額がちがうときは、正しい金額を押してください</div>
+          <div class="achips" id="ocrAmts"></div>
+        </div>
+        <ul class="ocrWarn" id="ocrWarn" hidden></ul>
+        <details class="ocrRaw" id="ocrRawBox" hidden><summary>読み取った文字を見る</summary><pre id="ocrRaw"></pre></details>
+        <div class="row"><button type="button" class="btn2" id="ocrGo" hidden>入力欄を見る ↓</button><button type="button" class="ghost" id="ocrClose">閉じる</button></div>
+        <button type="button" class="linkbtn" id="ocrUndo" hidden>読み取りをやめて、入力欄を元に戻す</button>
+      </div>
       <div class="quick out" id="quickOut"></div>
       <details class="more" id="more">
         <summary>そのほかの科目から選ぶ</summary>
@@ -217,7 +276,11 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
             <button type="button" data-v="出金" aria-pressed="true">出金（出た）</button>
           </div>
           <div class="chips" id="chips"></div>
-          <div id="payBox" class="field">
+
+        </div>
+      </details>
+      <div class="pick" id="pick" aria-live="polite"><b id="pickMain"></b><small id="pickSub"></small></div>
+      <div id="payBox" class="field">
             <div class="lbl">支払方法</div>
             <div class="seg small" id="segPay">
               <button type="button" data-v="現金" aria-pressed="true">現金</button>
@@ -225,11 +288,8 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
               <button type="button" data-v="当座預金" aria-pressed="false">当座預金</button>
               <button type="button" data-v="掛け" aria-pressed="false">掛け</button>
             </div>
-            <p class="hint">銀行振込・口座引落しは「普通預金」、後払い・あとで請求は「掛け」。</p>
+            <p class="hint" id="payHint"></p>
           </div>
-        </div>
-      </details>
-      <div class="pick" id="pick" aria-live="polite"><b id="pickMain"></b><small id="pickSub"></small></div>
       <div id="rateBox" class="field" hidden>
         <div class="lbl">税率</div>
         <div class="seg small" id="segRate">
@@ -338,6 +398,33 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
       <p class="err" id="setErr" hidden></p>
       <div class="actions"><button type="submit" class="primary">設定を保存</button></div>
     </form>
+    <div class="card" id="clCard">
+      <h2>得意先の登録（売上の相手）</h2>
+      <p class="hint">よく売上がある相手の名前と、いつもの金額を登録しておくと、「入力」でその名前のボタンを押すだけで、摘要と金額が入ります。金額は入力のときに変えられます。</p>
+      <ul class="list" id="clList"></ul>
+      <p class="empty" id="clEmpty">まだ登録していません。下で名前を入れて「登録する」を押してください。</p>
+      <form class="impbox" id="clForm" novalidate>
+        <b id="clFormTitle">新しく登録する</b>
+        <div class="field"><label class="lbl" for="clName">名前（摘要に入ります）</label><input id="clName" type="text" autocomplete="off" maxlength="30" placeholder="例：A様／○○工務店" enterkeyhint="done"></div>
+        <div class="field"><label class="lbl" for="clAmt">いつもの金額（税込・円。決まっていなければ空のまま）</label><input id="clAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="例：33,000" enterkeyhint="done"></div>
+        <div class="field"><div class="lbl">受け取り方</div>
+          <div class="seg small" id="clPay">
+            <button type="button" data-v="現金" aria-pressed="true">現金</button>
+            <button type="button" data-v="普通預金" aria-pressed="false">振込</button>
+            <button type="button" data-v="掛け" aria-pressed="false">あとで請求</button>
+          </div>
+        </div>
+        <div class="field"><div class="lbl">税率</div>
+          <div class="seg small" id="clRate">
+            <button type="button" data-v="10" aria-pressed="true">10%</button>
+            <button type="button" data-v="8" aria-pressed="false">8%（食品など）</button>
+          </div>
+        </div>
+        <p class="err" id="clErr" hidden></p>
+        <div class="actions"><button type="submit" class="primary" id="clSave">登録する</button><button type="button" class="ghost" id="clCancel" hidden>やめる</button></div>
+      </form>
+      <div class="row"><button type="button" class="btn2" id="clBack">入力の画面にもどる</button></div>
+    </div>
     <div class="card" id="bkCard">
       <h2>バックアップ（大切）</h2>
       <p class="hint"><b>記録はこのiPhoneの中だけに保存されます。機種変更や故障に備えて、月に1回はバックアップを保存してください。</b></p>
@@ -409,42 +496,44 @@ td .mbtn { border: 0; background: none; color: var(--accent); font-weight: 700; 
 /* ---------------- 科目マスタ（霧島市商工会 日計表・おもな必要経費科目より） ---------------- */
 // [選択名, 区分, CODE, 税率区分あり, 振替用科目名, 集計区分, 説明]
 const K_RAW = [
-  ["売上","入金","511",1,"売上","売上","商品・サービスの売上。振込でもらった→支払方法「普通預金」、あとで請求→「掛け」"],
-  ["売掛入金","入金","133",0,"売掛金","資金","掛けで売った代金を現金で回収したとき"],
-  ["雑収入","入金","514",1,"雑収入","雑収入","本業以外の収入（作業くず・空き箱の売却代、リベートなど）"],
+  ["売上","入金","511",1,"売上","売上","商品・サービスの売上。あとで請求するときは「掛け」。※「掛け」で入れた代金が入ったときは「売掛入金」で入れる（売上が二重になります）"],
+  ["売掛入金","入金","133",0,"売掛金","資金","「掛け（あとで請求）」で入れた売上の代金を受け取ったとき（現金・振込）"],
+  ["雑収入","入金","514",1,"雑収入","雑収入","本業以外の収入（作業くず・空き箱の売却、リベート、補助金など）。※事業用の口座の預金利息は雑収入にせず「事業主借」"],
   ["普通預金引出","入金","114",0,"普通預金","資金","普通預金から現金を引き出したとき"],
   ["当座預金引出","入金","113",0,"当座預金","資金","当座預金から現金を引き出したとき"],
   ["立替金(入金)","入金","",0,"立替金","資金","立て替えていたお金を現金で返してもらったとき"],
-  ["預り金(入金)","入金","",0,"預り金","資金","一時的にお金を預かったとき（源泉所得税など）"],
-  ["借入金","入金","",0,"借入金","資金","金融機関などからお金を借りたとき"],
+  ["預り金(入金)","入金","",0,"預り金","資金","給料から天引きした源泉所得税・住民税・社会保険料（給料は天引き前の金額で「給料賃金」に入れ、天引きした分をここに）"],
+  ["借入金","入金","",0,"借入金","資金","金融機関などからお金を借りたとき（口座に入ったときは「普通預金」）"],
   ["家族借入金","入金","",0,"家族借入金","資金","家族からお金を借りたとき"],
-  ["事業主借","入金","391",0,"事業主借","資金","個人（家計）のお金を事業の現金に入れたとき"],
-  ["仕入","出金","532",1,"仕入","仕入","販売する商品・材料の仕入。振込・引落し→「普通預金」、後払い→「掛け」"],
-  ["買掛支払","出金","313",0,"買掛金","資金","掛けで仕入れた代金を現金で支払ったとき"],
+  ["事業主借","入金","391",0,"事業主借","資金","個人（家計）のお金を店に入れたとき。事業用の口座に付いた預金利息も"],
+  ["仕入","出金","532",1,"仕入","仕入","販売する商品・材料の仕入。後払い→「掛け」。※「掛け」で入れた代金を払ったときは「買掛支払」で入れる（仕入が二重になります）"],
+  ["買掛支払","出金","313",0,"買掛金","資金","「掛け」で仕入れた代金を払ったとき（現金・振込）"],
   ["普通預金預入","出金","114",0,"普通預金","資金","現金を普通預金に預け入れたとき"],
   ["当座預金預入","出金","113",0,"当座預金","資金","現金を当座預金に預け入れたとき"],
-  ["租税公課","出金","551",0,"租税公課","経費","事業税、申告納付消費税、固定資産税、自動車税（事業用）、収入印紙代、商工会費、組合費など（所得税・住民税などは経費にならない）"],
-  ["荷造運賃","出金","552",0,"荷造運賃","経費","販売商品の梱包材料、運送店等へ支払った運賃"],
-  ["水道光熱費","出金","566",0,"水道光熱費","経費","水道料、電気料、ガス代等のうち事業用の分（家事用は年末または月末に除外）"],
+  ["租税公課","出金","551",0,"租税公課","経費","事業税、申告納付消費税、固定資産税・自動車税（事業用）、収入印紙代、商工会費、組合費など。※所得税・住民税・国保・国民年金・罰金や反則金は経費にならない→「事業主貸」。従業員の源泉所得税の納付→「預り金」"],
+  ["荷造運賃","出金","552",0,"荷造運賃","経費","商品を送った送料・梱包材料。※書類の郵送は通信費、買った物の送料は買った物の科目"],
+  ["水道光熱費","出金","566",0,"水道光熱費","経費","水道料、電気料、ガス代など。自宅と兼用なら事業で使った分だけ（年末に分けてもよい）"],
   ["旅費交通費","出金","567",0,"旅費交通費","経費","事業のための交通費、宿泊費"],
-  ["通信費","出金","568",0,"通信費","経費","葉書、切手代、郵便料、電話料など"],
+  ["通信費","出金","568",0,"通信費","経費","葉書、切手代、郵便料、電話料、インターネット料金など。自宅と兼用なら事業で使った分だけ"],
   ["広告宣伝費","出金","569",0,"広告宣伝費","経費","新聞・チラシ等の広告、タオル・カレンダー、景品、展示会の費用など"],
-  ["接待交際費","出金","570",1,"接待交際費","経費","得意先への中元歳暮、飲食代、来客用の茶菓子など"],
-  ["損害保険料","出金","572",0,"損害保険料","経費","商品や事業用資産の火災保険料"],
-  ["修繕費","出金","573",0,"修繕費","経費","建物、什器備品、機械装置等の維持修理代"],
-  ["消耗品費","出金","574",0,"消耗品費","経費","文房具などの事務用品、包装費、耐用年数1年未満の工具・器具・備品"],
-  ["車両関係費","出金","582",0,"車両関係費","経費","ガソリン代、営業用車両の保険料、車両の維持修理代"],
-  ["福利厚生費","出金","560",1,"福利厚生費","経費","従業員の慰安・保健衛生・研修の費用、事業主負担の社会保険料など"],
+  ["接待交際費","出金","570",1,"接待交際費","経費","取引先との飲食代、取引先への中元・歳暮・手土産、来客用の茶菓子、慶弔費。※自分ひとりや家族の食事は経費になりません。摘要に相手（会社名・人数）を書く"],
+  ["損害保険料","出金","572",0,"損害保険料","経費","店・倉庫・商品の火災保険など。※車の保険は車両関係費。生命保険や自宅の保険は経費にならない（事業主貸）"],
+  ["修繕費","出金","573",0,"修繕費","経費","建物・設備・機械の修理代（車の修理は車両関係費）"],
+  ["消耗品費","出金","574",0,"消耗品費","経費","文房具・事務用品・包装費、使える期間が1年未満か1個10万円未満の工具・器具・備品。※10万円以上の物は減価償却になるので商工会に相談"],
+  ["車両関係費","出金","582",0,"車両関係費","経費","ガソリン代、車の保険料・修理代・車検など。自家用と兼用なら事業で使った分だけ"],
+  ["福利厚生費","出金","560",1,"福利厚生費","経費","従業員のための費用（慰安・健康診断・研修・お茶代）と、従業員の社会保険料のうち店が負担する分。※自分の国民健康保険・国民年金、自分や家族だけの飲食は経費になりません"],
   ["給料賃金","出金","553",0,"給料賃金","経費","従業員の給料、賃金、手当、賞与など"],
-  ["専従者給与","出金","691",0,"専従者給与","経費","青色事業専従者（事業を手伝う家族）への給与"],
-  ["利子割引料","出金","577",0,"利子割引料","経費","事業用借入金の支払利息、手形の割引料"],
-  ["地代家賃","出金","578",0,"地代家賃","経費","土地の地代、店舗・倉庫などの家賃（家事用は除外）"],
+  ["専従者給与","出金","691",0,"専従者給与","経費","青色申告で、税務署に届け出た家族への給与。※白色申告の人は使いません"],
+  ["利子割引料","出金","577",0,"利子割引料","経費","事業の借入金の利息、手形の割引料（元金の返済は「借入金返済」で、経費になりません）"],
+  ["地代家賃","出金","578",0,"地代家賃","経費","店舗・倉庫・事務所の家賃、土地の地代、月極駐車場代（自宅と兼用なら事業の分だけ）"],
   ["支払手数料","出金","581",0,"支払手数料","経費","事務委託手数料、振込手数料、販売手数料など"],
   ["環境衛生費","出金","",0,"環境衛生費","経費","ゴミ処理料、リサイクル料など"],
   ["雑費","出金","587",0,"雑費","経費","ほかの経費科目にあてはまらない経費"],
+  ["借入金返済","出金","",0,"借入金","資金","借りたお金の元金を返したとき（利息の分は「利子割引料」。元金は経費になりません）"],
+  ["未払金支払","出金","",0,"未払金","資金","後払い（カード・あとで払う）にした経費の代金を払ったとき。カードの引落しもこれ"],
   ["立替金(出金)","出金","",0,"立替金","資金","他人の代わりに一時的にお金を立て替えて払ったとき"],
-  ["預り金(出金)","出金","",0,"預り金","資金","預かっていたお金を納付・返却したとき"],
-  ["事業主貸","出金","291",0,"事業主貸","資金","事業の現金を個人（家計）用に使ったとき（生活費など）"],
+  ["預り金(出金)","出金","",0,"預り金","資金","天引きして預かった源泉所得税などを納めたとき（租税公課ではありません）"],
+  ["事業主貸","出金","291",0,"事業主貸","資金","店のお金を生活費など個人のために使ったとき。所得税・住民税・国保・国民年金・生命保険料を、店のお金や事業用の口座から払ったときも"],
 ];
 const K = K_RAW.map(r => ({ name: r[0], kubun: r[1], code: r[2], split: !!r[3], furi: r[4], cat: r[5], desc: r[6] }));
 const KM = Object.fromEntries(K.map(k => [k.name, k]));
@@ -459,17 +548,20 @@ const RIGHT = [["現金仕入","仕入",8],["〃","仕入",10],["買掛支払","
 PAPER_EXP.concat(EXP.map(k => k.name).filter(n => !PAPER_EXP.includes(n))).forEach(n => {
   if (KM[n].split) RIGHT.push([n, n, 8], ["〃", n, 10]); else RIGHT.push([n, n]);
 });
-RIGHT.push(["立替金","立替金(出金)"],["預り金","預り金(出金)"],["事業主貸","事業主貸"]);
+RIGHT.push(["借入金返済","借入金返済"],["未払金支払","未払金支払"],["立替金","立替金(出金)"],["預り金","預り金(出金)"],["事業主貸","事業主貸"]);
+// A1・A2：口座（普通・当座）でも入れられるお金の移動（「掛け」は選べない）
+const BANK_OK = new Set(["売掛入金","買掛支払","未払金支払","借入金","借入金返済","事業主借","事業主貸"]);
+const cashOnly = k => k.cat === "資金" && !BANK_OK.has(k.name);
 
 /* ---------------- かんたん入力（ふだんの言葉 → 科目・支払方法・税率） ---------------- */
 // 「|」はボタンの中で改行してよい言葉の切れ目
 const SCN = [
   ["現金で売上","売上","現金"], ["振込で売上","売上","普通預金"], ["売上|（あとで請求）","売上","掛け"],
-  ["掛けの代金を|現金で受取","売掛入金"], ["銀行から|現金を引出し","普通預金引出"], ["自分のお金を|店に入れた","事業主借"],
+  ["請求した代金が|振込で入った","売掛入金","普通預金"], ["請求した代金を|現金で受取","売掛入金"], ["銀行から|現金を引出し","普通預金引出"], ["自分のお金を|店に入れた","事業主借"],
   ["材料・商品を|仕入（現金）","仕入","現金"], ["仕入を振込","仕入","普通預金"], ["ガソリン・車","車両関係費","現金"],
-  ["文房具・消耗品","消耗品費","現金"], ["飲食・手土産|（接待）","接待交際費","現金"], ["お茶菓子など|食品（8%）","接待交際費","現金",8],
-  ["携帯・電話代|（引落し）","通信費","普通預金"], ["電気・水道・ガス","水道光熱費","現金"], ["電車・高速・宿泊","旅費交通費","現金"],
-  ["振込手数料","支払手数料","現金"], ["店のお金を|生活費に","事業主貸"], ["現金を|銀行に預けた","普通預金預入"],
+  ["文房具・消耗品","消耗品費","現金"], ["飲食店で接待|（10%）","接待交際費","現金"], ["手土産・茶菓子|（食品 8%）","接待交際費","現金",8],
+  ["携帯・電話代|（引落し）","通信費","普通預金"], ["電気・水道・ガス|（引落し）","水道光熱費","普通預金"], ["電車・高速・宿泊","旅費交通費","現金"],
+  ["振込手数料|（口座から）","支払手数料","普通預金"], ["所得税・国保・年金|（店の口座から）","事業主貸","普通預金"], ["店のお金を|生活費に","事業主貸"], ["現金を|銀行に預けた","普通預金預入"],
 ].map(([raw, k, p, r]) => ({ label: raw.replace(/\|/g, ""), parts: raw.split("|"), k, p: p || "現金", r: r || 0, kubun: KM[k].kubun }));
 
 /* ---------------- 日付・数値 ---------------- */
@@ -505,9 +597,9 @@ const newId = () => Date.now().toString(36) + (idSeq++ % 1296).toString(36).padS
 
 /* ---------------- 状態 ---------------- */
 let entries = [];                  // {id,d,k,a,t,r,p,ts}
-let settings = { name: "", start: "", cash: 0 };
+let settings = { name: "", start: "", cash: 0, clients: [] };
 let lastBackup = "";               // 最後にバックアップを保存した日時（ISO）
-const ui = { date: todayIso(), kubun: "出金", kamoku: null, rate: 10, pay: "現金", editing: null, view: "v-input", sheetDate: todayIso(), sumMode: "year", sumYear: 0 };
+const ui = { date: todayIso(), kubun: "出金", kamoku: null, rate: 10, pay: "現金", editing: null, view: "v-input", sheetDate: todayIso(), sumMode: "year", sumYear: 0, client: null, clEdit: null, clPay: "現金", clRate: 10 };
 
 const kOf = e => KM[e.k];
 const isCash = e => !e.p || e.p === "現金";
@@ -526,7 +618,8 @@ function cashBefore(date, src) {
 function counter(e) {
   if (e.p === "普通預金") return ["普通預金", "114"];
   if (e.p === "当座預金") return ["当座預金", "113"];
-  return kOf(e).kubun === "入金" ? ["売掛金", "133"] : ["買掛金", "313"];
+  if (kOf(e).kubun === "入金") return e.k === "売上" ? ["売掛金", "133"] : ["未収金", ""];
+  return e.k === "仕入" ? ["買掛金", "313"] : ["未払金", ""];
 }
 function dayCalc(date, src) {
   const es = src.filter(e => e.d === date && kOf(e)).sort(byTs);
@@ -551,7 +644,7 @@ function monthCalc(ym, src) {
   const es = src.filter(e => e.d.slice(0, 7) === ym && kOf(e));
   const by = {}; es.forEach(e => { by[e.k] = (by[e.k] || 0) + e.a; });
   const sum = names => names.reduce((s, n) => s + (by[n] || 0), 0);
-  const inc = sum(["売上", "雑収入"]), shi = sum(["仕入"]), exp = sum(EXP.map(k => k.name));
+  const inc = sum(["売上", "雑収入"]), shi = sum(["仕入"]), sen = sum(["専従者給与"]), exp = sum(EXP.map(k => k.name)) - sen;
   const s10 = es.filter(e => e.k === "売上" && effRate(e) === 10).reduce((s, e) => s + e.a, 0);
   const s8 = es.filter(e => e.k === "売上" && effRate(e) === 8).reduce((s, e) => s + e.a, 0);
   const days = [];
@@ -561,7 +654,7 @@ function monthCalc(ym, src) {
   // 始める日より前の記録は繰越に入れない（日計表の前日繰越と同じ決まり）
   days.forEach(x => { if (!settings.start || x.date >= settings.start) bal += x.cin - x.cout; x.bal = bal; });
   const tin = days.reduce((s, x) => s + x.cin, 0), tout = days.reduce((s, x) => s + x.cout, 0);
-  return { es, by, inc, shi, exp, out: shi + exp, net: inc - shi - exp, s10, s8, days, open, tin, tout, cashEnd: bal };
+  return { es, by, inc, shi, exp, sen, out: shi + exp + sen, net: inc - shi - exp - sen, s10, s8, days, open, tin, tout, cashEnd: bal };
 }
 
 /* ---------------- 日計表の描画（A4・pt 単位） ---------------- */
@@ -718,8 +811,9 @@ function drawMonthSummary(c, scale, ym, src) {
   };
   sec("【収入】"); row("売上", "511", S.by["売上"] || 0); row("雑収入", "514", S.by["雑収入"] || 0); row("収入計", "", S.inc, { bold: true, fill: TOT });
   sec("【仕入】"); row("仕入", "532", S.shi);
-  sec("【経費】"); EXP.forEach(k => row(k.name, k.code, S.by[k.name] || 0)); row("経費計", "", S.exp, { bold: true, fill: TOT });
-  row("支出計（仕入＋経費）", "", S.out, { bold: true, fill: TOT });
+  sec("【経費】"); EXP.filter(k => k.name !== "専従者給与").forEach(k => row(k.name, k.code, S.by[k.name] || 0)); row("経費計", "", S.exp, { bold: true, fill: TOT });
+  row("専従者給与（青色のみ）", "691", S.sen);
+  row("支出計（仕入＋経費＋専従者給与）", "", S.out, { bold: true, fill: TOT });
   row("差引金額（収入計－支出計）", "", S.net, { bold: true, fill: "#E3F0E6" });
   sec("【参考】"); row("売上のうち税率10%", "", S.s10); row("売上のうち税率8%", "", S.s8);
 
@@ -818,7 +912,8 @@ function normEntry(x) {
   const a = normAmount(x.a); if (!a) return { ok: false, why: `金額「${String(x.a == null ? "" : x.a).slice(0, 20)}」が読めません` };
   const p = normPay(x.p); if (!p) return { ok: false, why: `支払方法「${String(x.p).slice(0, 20)}」が分かりません` };
   const km = KM[k];
-  if (km.cat === "資金" && p !== "現金") return { ok: false, why: `${short(k)}は支払方法「現金」だけです` };
+  if (cashOnly(km) && p !== "現金") return { ok: false, why: `${short(k)}は支払方法「現金」だけです` };
+  if (BANK_OK.has(k) && p === "掛け") return { ok: false, why: `${short(k)}は「掛け」にできません` };
   let r = null;
   if (km.split) { r = normRate(x.r); if (r < 0) return { ok: false, why: `税率「${x.r}」は 8 か 10 です` }; }
   const t = String(x.t == null ? "" : x.t).replace(/[\r\n\t]+/g, " ").trim().slice(0, 200);
@@ -826,10 +921,23 @@ function normEntry(x) {
   const id = typeof x.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : "";
   return { ok: true, e: { id, d, k, a, t, r, p, ts } };
 }
+const MAX_CLIENTS = 40;
+// 得意先（売上の相手）：{n:名前, a:いつもの金額(0=決めない), p:受け取り方, r:税率}
+function normClients(v) {
+  const out = [], seen = new Set();
+  (Array.isArray(v) ? v : []).forEach(c => {
+    if (!c || typeof c !== "object" || out.length >= MAX_CLIENTS) return;
+    const n = String(c.n == null ? "" : c.n).replace(/[\r\n\t]+/g, " ").trim().slice(0, 30);
+    if (!n || seen.has(n)) return;
+    const p = normPay(c.p);
+    seen.add(n); out.push({ n, a: normAmount(c.a), p: p || "現金", r: Number(c.r) === 8 ? 8 : 10 });
+  });
+  return out;
+}
 function normSettings(o) {
   o = o && typeof o === "object" ? o : {};
   const cash = Math.round(Number(o.cash));
-  return { name: String(o.name == null ? "" : o.name).trim().slice(0, 60), start: validIso(o.start) ? o.start : "", cash: Number.isFinite(cash) && Math.abs(cash) <= MAX_AMT ? cash : 0 };
+  return { name: String(o.name == null ? "" : o.name).trim().slice(0, 60), start: validIso(o.start) ? o.start : "", cash: Number.isFinite(cash) && Math.abs(cash) <= MAX_AMT ? cash : 0, clients: normClients(o.clients) };
 }
 // 保存データを読んで確かめる
 function parseState(raw) {
@@ -932,6 +1040,13 @@ async function syncIdb() {
 const $ = id => document.getElementById(id);
 let toastTimer = null;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200); }
+// 「元に戻す」付きのお知らせ（6秒）
+function toastUndo(msg, fn) {
+  const t = $("toast"); t.textContent = msg + "　";
+  const b = document.createElement("button"); b.type = "button"; b.className = "undo"; b.textContent = "元に戻す";
+  b.addEventListener("click", () => { clearTimeout(toastTimer); t.hidden = true; fn(); });
+  t.append(b); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+}
 function pressSeg(segId, v) { $(segId).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v)))); }
 const fmtDay = iso => { const d = new Date(iso); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 const daysSince = iso => Math.round((parseIso(todayIso()) - parseIso(isoOf(new Date(iso)))) / 86400000);
@@ -976,17 +1091,25 @@ function renderChips() {
 function renderForm() {
   const k = ui.kamoku ? KM[ui.kamoku] : null;
   if (k) ui.kubun = k.kubun;
-  const transfer = !!k && k.cat === "資金"; if (transfer) ui.pay = "現金";
-  const cur = currentScenario();
+  const transfer = !!k && cashOnly(k); if (transfer) ui.pay = "現金";
+  const noKake = !!k && BANK_OK.has(k.name); if (noKake && ui.pay === "掛け") ui.pay = "現金";
+  $("segPay").querySelector('[data-v="掛け"]').hidden = noKake;
+  if (ui.client && !((ui.client[0] === "s" && ui.kamoku === "売上") || (ui.client[0] === "r" && ui.kamoku === "売掛入金"))) ui.client = null;
+  const cur = ui.client == null ? currentScenario() : null;
   document.querySelectorAll(".quick button").forEach(b => b.setAttribute("aria-pressed", String(SCN[Number(b.dataset.i)] === cur)));
+  renderClientChips();
   pressSeg("segKubun", ui.kubun); renderChips();
-  $("payBox").hidden = transfer; pressSeg("segPay", ui.pay);
+  $("payBox").hidden = !k || transfer; pressSeg("segPay", ui.pay);
+  $("payHint").textContent = noKake ? "振込・口座引落しは「普通預金」。" : ui.kubun === "入金" ? "振込で受け取ったら「普通預金」、あとで請求するものは「掛け」。" : "振込・口座引落しは「普通預金」、後払い・カード払いは「掛け」。";
   $("rateBox").hidden = !(k && k.split); pressSeg("segRate", ui.rate);
   const pk = $("pick");
   if (k) {
     pk.className = "pick " + (k.kubun === "入金" ? "in" : "out");
     $("pickMain").textContent = `${k.kubun}：${short(k.name)}（${ui.pay}${k.split ? "・" + ui.rate + "%" : ""}）`;
     $("pickSub").textContent = ui.pay === "現金" ? k.desc : `現金は動きません（日計表の「振替伝票欄」に載ります）。${k.desc}`;
+    // 掛けで入れた売上・仕入の代金を「振込で売上」で入れてしまう二重計上を防ぐ
+    const left = !ui.editing && (k.name === "売上" || k.name === "仕入") && /預金/.test(ui.pay) ? kakeLeft(k.name === "売上") : 0;
+    if (left > 0) $("pickSub").textContent = `※「掛け」で入れて、まだ代金を受け取って（払って）いない分が ¥${yen0(left)} あります。その代金の振込なら「${k.name === "売上" ? "請求した代金が振込で入った" : "買掛支払（そのほかの科目）"}」で入れてください（${k.name}が二重になります）。`;
   } else {
     pk.className = "pick";
     $("pickMain").textContent = "まだ選んでいません";
@@ -994,11 +1117,15 @@ function renderForm() {
   }
   $("formTitle").textContent = ui.editing ? "記録を直す" : "お金の動きを記録";
   $("steps").textContent = ui.editing ? "直したいところを変えて「直した内容で保存」。日付を変えると、その日へ移ります。" : "① 近いものを選ぶ → ② 金額を入れる → ③「登録」";
-  $("btnSave").textContent = ui.editing ? "直した内容で保存" : "登録";
+  const dd = parseIso(ui.date);
+  $("btnSave").textContent = ui.editing ? "直した内容で保存" : ui.date === todayIso() ? "登録" : `${dd.getMonth() + 1}/${dd.getDate()}（${DOW[dd.getDay()]}）に登録`;
   $("btnCancel").hidden = !ui.editing;
 }
+const kakeLeft = sale => entries.reduce((s, e) => s + (sale
+  ? (e.k === "売上" && e.p === "掛け" ? e.a : e.k === "売掛入金" ? -e.a : 0)
+  : (e.k === "仕入" && e.p === "掛け" ? e.a : e.k === "買掛支払" ? -e.a : 0)), 0);
 function renderDate() {
-  $("dDate").value = ui.date; $("dWa").textContent = wareki(ui.date);
+  $("dDate").value = ui.date; $("dWa").textContent = wareki(ui.date); $("dDate").classList.toggle("notToday", ui.date !== todayIso());
   const w = ui.date > todayIso() ? "未来の日付です" : (settings.start && ui.date < settings.start) ? "記帳を始める日より前の日付です（繰越の計算に入りません）" : "";
   $("dWarn").textContent = w; $("dWarn").hidden = !w;
 }
@@ -1026,7 +1153,9 @@ function renderDay() {
     main.append(kk, tt);
     main.addEventListener("click", () => startEdit(e));
     main.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); startEdit(e); } });
-    const am = document.createElement("div"); am.className = "li-a" + (inn ? "" : " out"); am.textContent = (inn ? "" : "−") + yen0(e.a);
+    const furi = !isCash(e), am = document.createElement("div");
+    am.className = "li-a" + (furi ? " furi" : inn ? "" : " out"); am.textContent = furi ? yen0(e.a) : (inn ? "" : "−") + yen0(e.a);
+    if (furi) { const s = document.createElement("small"); s.textContent = "現金は動かない"; am.append(s); }
     const del = document.createElement("button"); del.type = "button";
     const armed = delArm.id === e.id;
     del.className = "del" + (armed ? " armed" : ""); del.textContent = armed ? "消す" : "削除";
@@ -1049,7 +1178,11 @@ function onDelete(e) {
   if (ui.editing === e.id) cancelEdit();
   entries = entries.filter(x => x.id !== e.id);
   const ok = commit(); renderAll();
-  toast(ok ? `削除しました：${short(e.k)} ¥${yen0(e.a)}` : "削除しましたが、保存できませんでした");
+  if (!ok) { toast("削除しましたが、保存できませんでした"); return; }
+  toastUndo(`削除しました：${short(e.k)} ¥${yen0(e.a)}`, () => {
+    if (!entries.some(x => x.id === e.id)) entries = entries.concat([e]);
+    commit(); renderAll(); toast("元に戻しました");
+  });
 }
 function startEdit(e) {
   const k = kOf(e); if (!k) return;
@@ -1059,7 +1192,93 @@ function startEdit(e) {
   renderDate(); renderForm(); renderDay();
   $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function cancelEdit() { ui.editing = null; ui.kamoku = null; $("fAmt").value = ""; $("fMemo").value = ""; ui.rate = 10; ui.pay = "現金"; $("fErr").hidden = true; renderForm(); }
+function cancelEdit() { ui.editing = null; ui.kamoku = null; ui.client = null; $("fAmt").value = ""; $("fMemo").value = ""; ui.rate = 10; ui.pay = "現金"; $("fErr").hidden = true; renderForm(); }
+
+/* --- 得意先（売上の相手）：入力のボタンと、設定での登録 --- */
+const payWord = p => p === "普通預金" ? "振込" : p === "掛け" ? "あとで請求" : p;
+const clientNote = c => [c.a ? `¥${yen0(c.a)}` : "金額はその都度", payWord(c.p), c.r === 8 ? "8%" : ""].filter(Boolean).join("・");
+function renderClientChips() {
+  const box = $("clientChips"); box.textContent = "";
+  const chip = (key, name, note, cls) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.ci = key; if (cls) b.className = cls;
+    b.setAttribute("aria-pressed", String(ui.client === key));
+    const nb = document.createElement("b"); nb.textContent = name;
+    const sm = document.createElement("small"); sm.textContent = note;
+    b.append(nb, sm); box.append(b);
+  };
+  settings.clients.forEach((c, i) => {
+    chip("s" + i, c.n, clientNote(c));
+    const ow = c.p === "掛け" ? owed(c.n) : 0;
+    if (ow > 0) chip("r" + i, `${c.n} の入金`, `未回収 ¥${yen0(ow)}・振込`, "recv");
+  });
+  const add = document.createElement("button"); add.type = "button"; add.dataset.ci = "add";
+  add.className = "add" + (box.childElementCount % 2 === 0 ? " wide" : "");
+  add.textContent = settings.clients.length ? "＋ 得意先を登録・直す" : "＋ よく売上がある相手を登録しておく（名前と金額）";
+  box.append(add);
+}
+// 掛け（あとで請求）の得意先の未回収額：摘要が得意先の名前で始まる記録で数える
+const owed = n => entries.reduce((s, e) => !(e.t || "").startsWith(n) ? s : e.k === "売上" && e.p === "掛け" ? s + e.a : e.k === "売掛入金" ? s - e.a : s, 0);
+function useClient(key) {
+  const recv = key[0] === "r", i = Number(key.slice(1)), c = settings.clients[i]; if (!c) return;
+  if (recv) {   // 請求した代金が振り込まれた → 売掛入金・普通預金・未回収額
+    ui.kubun = "入金"; ui.kamoku = "売掛入金"; ui.pay = "普通預金"; ui.rate = 10; ui.client = key;
+    $("fMemo").value = c.n + " "; $("fAmt").value = yen0(owed(c.n)); $("fErr").hidden = true;
+    renderForm(); $("btnSave").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  ui.kubun = "入金"; ui.kamoku = "売上"; ui.pay = c.p; ui.rate = c.r; ui.client = key;
+  $("fMemo").value = c.n + " "; $("fAmt").value = c.a ? yen0(c.a) : ""; $("fErr").hidden = true;
+  renderForm();
+  if (!c.a) $("fAmt").focus();
+  else $("btnSave").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function goClients() {
+  show("v-set");
+  const card = $("clCard"); card.scrollIntoView({ block: "start" });
+  if (!settings.clients.length) $("clName").focus({ preventScroll: true });
+}
+function renderClients() {
+  const list = $("clList"); list.textContent = "";
+  settings.clients.forEach((c, i) => {
+    const li = document.createElement("li"); li.className = "cl";
+    const main = document.createElement("div"); main.className = "li-main";
+    const k = document.createElement("div"); k.className = "li-k"; k.textContent = c.n;
+    const t = document.createElement("div"); t.className = "li-t"; t.textContent = clientNote(c);
+    main.append(k, t); main.addEventListener("click", () => editClient(i));
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "del"; ed.textContent = "直す";
+    ed.addEventListener("click", () => editClient(i));
+    const del = document.createElement("button"); del.type = "button";
+    const armed = clDel.i === i; del.className = "del" + (armed ? " armed" : ""); del.textContent = armed ? "消す" : "削除";
+    del.setAttribute("aria-label", armed ? `もう一度押すと 得意先「${c.n}」を削除` : `得意先「${c.n}」を削除`);
+    del.addEventListener("click", () => deleteClient(i));
+    li.append(main, ed, del); list.append(li);
+  });
+  $("clEmpty").hidden = settings.clients.length > 0;
+  const editing = ui.clEdit != null;
+  $("clFormTitle").textContent = editing ? `「${settings.clients[ui.clEdit] ? settings.clients[ui.clEdit].n : ""}」を直す` : "新しく登録する";
+  $("clSave").textContent = editing ? "直した内容で保存" : "登録する";
+  $("clCancel").hidden = !editing;
+  pressSeg("clPay", ui.clPay); pressSeg("clRate", ui.clRate);
+}
+function resetClientForm() { ui.clEdit = null; ui.clPay = "現金"; ui.clRate = 10; $("clName").value = ""; $("clAmt").value = ""; $("clErr").hidden = true; }
+function editClient(i) {
+  const c = settings.clients[i]; if (!c) return;
+  ui.clEdit = i; ui.clPay = c.p; ui.clRate = c.r; $("clName").value = c.n; $("clAmt").value = c.a ? yen0(c.a) : ""; $("clErr").hidden = true;
+  renderClients(); $("clForm").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+const clDel = { i: null, at: 0, timer: 0 };
+function deleteClient(i) {
+  const now = Date.now();
+  if (clDel.i !== i) { clearTimeout(clDel.timer); clDel.i = i; clDel.at = now; clDel.timer = setTimeout(() => { clDel.i = null; renderClients(); }, 3000); renderClients(); return; }
+  if (now - clDel.at < 400) return;
+  clearTimeout(clDel.timer); clDel.i = null;
+  const c = settings.clients[i];
+  settings = Object.assign({}, settings, { clients: settings.clients.filter((_, j) => j !== i) });
+  if (ui.clEdit === i) resetClientForm(); else if (ui.clEdit != null && ui.clEdit > i) ui.clEdit--;
+  ui.client = null;
+  const ok = commit(); renderClients(); renderForm();
+  toast(ok ? `得意先「${c.n}」を削除しました（これまでの記録はそのままです）` : "削除しましたが、保存できませんでした");
+}
 function renderBkNote() {
   const d = lastBackup ? daysSince(lastBackup) : null;
   const show = entries.length > 0 && (d === null || d > 30);
@@ -1226,7 +1445,7 @@ function planAdd(list) {
   rest.forEach(e => { const k = entryKey(e), n = have.get(k) || 0; if (n > 0) { have.set(k, n - 1); dup.push(e); } else add.push(e); });
   return { add, dup };
 }
-const settingsEmpty = () => !settings.name && !settings.start && !settings.cash;
+const settingsEmpty = () => !settings.name && !settings.start && !settings.cash && !settings.clients.length;
 let imp = null, undo = null;
 function showImport(name, res) {
   imp = null; $("impBox").hidden = false; $("impRes").hidden = true; $("impUndo").hidden = true;
@@ -1259,7 +1478,7 @@ function renderSummary() {
   const S = monthCalc(ym, entries);
   $("sumTitle").textContent = `科目別（${warekiMonth(ym)}）`;
   const kp = $("kpis"); kp.textContent = "";
-  [["収入（売上＋雑収入）", S.inc], ["支出（仕入＋経費）", S.out], ["差引金額", S.net], ["月末の現金残高", S.cashEnd]].forEach(([l, v]) => {
+  [["収入（売上＋雑収入）", S.inc], ["支出（仕入＋経費など）", S.out], ["差引金額", S.net], ["月末の現金残高", S.cashEnd]].forEach(([l, v]) => {
     const d = document.createElement("div"); d.className = "kpi";
     const a = document.createElement("div"); a.className = "k"; a.textContent = l;
     const b = document.createElement("div"); b.className = "v" + (v < 0 ? " neg" : ""); b.textContent = "¥" + yen0(v);
@@ -1312,7 +1531,7 @@ function renderSettings() {
   if (!(a && a.closest && a.closest("#setForm"))) {
     $("stName").value = settings.name || ""; $("stStart").value = settings.start || ""; $("stCash").value = settings.cash ? yen0(settings.cash) : "";
   }
-  renderBackupInfo();
+  renderBackupInfo(); renderClients();
 }
 function renderBackupInfo() {
   const d = lastBackup ? daysSince(lastBackup) : null;
@@ -1326,6 +1545,7 @@ function renderBackupInfo() {
 function renderAll() {
   $("bizName").textContent = settings.name || "";
   renderDate(); renderForm(); renderDay(); renderBkNote(); renderStore();
+  $("setupNote").hidden = !!(settings.start || settings.cash);
   if (ui.view === "v-sheet") renderSheet();
   if (ui.view === "v-sum") renderSummary();
   if (ui.view === "v-set") renderSettings();
@@ -1350,8 +1570,367 @@ function rollToday() {
   lastToday = t; renderAll();
 }
 
+/* <OCR-PARSE> ---------------- 領収書の読み取り結果を解く（文字だけを扱う。画面には触らない） ---------------- */
+// 科目の決まり：[科目, 重み, 言葉]。品名の言葉は重く、店の種類の言葉は軽く。
+const OCR_RULES = [
+  ["車両関係費", 3, /ガソリン|レギュラー(?!コーヒー|サイズ|ソフト)|ハイオク|軽油|給油|洗車|オイル交換|エンジンオイル|タイヤ|車検|自動車整備|車両整備|板金|カー用品|バッテリー交換|ワイパー/],
+  ["車両関係費", 2, /ENEOS|エネオス|出光|apollostation|アポロステーション|コスモ石油|宇佐美|キグナス|昭和シェル|JA-?SS|オートバックス|イエローハット|ガソリンスタンド|サービスステーション|モータース|自動車(?!税|重量税)/i],
+  ["旅費交通費", 3, /高速道路|ETC|NEXCO|有料道路|乗車券|特急券|新幹線|タクシー|宿泊|ホテル|旅館|駐車料|駐車場(?!完備|あり|有)|コインパーキング|航空券|フェリー|バス運賃|高速バス|路線バス/],
+  ["旅費交通費", 2, /JR九州|JR|西鉄|交通局/],
+  ["地代家賃", 3, /月極|家賃|賃料|地代|テナント料/],
+  ["通信費", 3, /切手|はがき|ハガキ|葉書|レターパック|スマートレター|携帯電話料|電話料|通話料|インターネット(料金|利用料|接続料)|プロバイダ|光回線/],
+  ["通信費", 2, /docomo|ドコモ|KDDI|auショップ|ソフトバンク|SoftBank|NTT/i],
+  ["通信費", 1, /郵便局|日本郵便/],
+  ["荷造運賃", 3, /ゆうパック|ゆうパケット|宅急便|宅配便|梱包|ダンボール|段ボール|緩衝材|クッション封筒/],
+  ["荷造運賃", 2, /ヤマト運輸|佐川急便|西濃運輸|福山通運|送料/],
+  ["荷造運賃", 1, /運賃/],
+  ["水道光熱費", 3, /電気料|電気代|ガス料金|ガス代|プロパン|LPガス|水道料|上下水道|灯油/],
+  ["水道光熱費", 2, /九州電力|ガス株式会社|水道局/],
+  ["消耗品費", 3, /文具|文房具|事務用品|コピー用紙|ボールペン|ノート(?!パソコン|PC)|封筒|乾電池|電池|インク|トナー|工具|軍手|作業手袋|ガムテープ|養生テープ|ビス|ネジ|釘/],
+  ["消耗品費", 1, /ダイソー|DAISO|セリア|キャンドゥ|コメリ|ナフコ|ハンズマン|ニシムタ|カインズ|DCM|ホームセンター|ワークマン|ホームワイド/i],
+  ["接待交際費", 3, /手土産|贈答|御中元|中元|お歳暮|歳暮|花束|御祝|祝儀|香典|御霊前|菓子折/],
+  ["接待交際費", 2, /居酒屋|酒場|割烹|料亭|焼肉|焼鳥|スナック|ラウンジ|御?飲食代|ご飲食代|お食事代/],
+  ["租税公課", 3, /収入印紙(?=.*\d)|印紙(?=.*\d)|証紙|自動車税|重量税|固定資産税|事業税|住民票|印鑑証明|納税証明|登記事項/],
+  ["支払手数料", 3, /振込手数料|送金手数料|ATM手数料|払込手数料/],
+  ["支払手数料", 1, /手数料/],
+  ["広告宣伝費", 3, /チラシ印刷|折込|ポスター|名刺|看板|のぼり|広告(料|掲載料|代)/],
+  ["広告宣伝費", 1, /印刷/],
+  ["修繕費", 3, /修理|修繕|補修/],
+  ["損害保険料", 3, /火災保険/],
+  ["環境衛生費", 3, /ゴミ処理|ごみ処理|産業廃棄物|産廃|リサイクル料|浄化槽|汲み取り/],
+];
+// 科目の決まりに使わない行：支払方法・ポイント・お店の宣伝・印紙税の承認文・印紙の枠だけの行
+const OCR_NOKW = /ポイント|会員|au\s?PAY|d払い|PayPay|ペイペイ|楽天ペイ|楽天Edy|メルペイ|広告の品|広告品|チラシ(の品|掲載)|印紙税申告納付|税務署承認|^\s*収入印紙\s*$|無料駐車場|駐車場(完備|あり|有)|インターネット(通販|ショップ|で|でも|から|限定)|ギフト(承|券取扱)|ホームページ|https?:|www\./i;
+// よく見る店の名前（店名の行が読めなかったときの手がかり）
+const OCR_BRANDS = /ENEOS|エネオス|出光|apollostation|コスモ石油|宇佐美|セブン-?イレブン|ローソン|ファミリーマート|ミニストップ|ダイソー|DAISO|セリア|キャンドゥ|コメリ|ナフコ|ハンズマン|ニシムタ|カインズ|ワークマン|イオン|タイヨー|Aコープ|日本郵便|郵便局|ヤマト運輸|佐川急便|オートバックス|イエローハット/i;
+const OCR_CARD = /クレジット|カード|承認番号|VISA|JCB|Master|AMEX|PayPay|ペイペイ|電子マネー|QUICPay|nanaco|WAON|楽天Edy|Suica|交通系|iD\b|デビット|d払い|楽天ペイ|au PAY/i;
+const OCR_TOTAL = /総合計|合\s*計|お?買\s*上(げ)?(金額|合計|計)?|領収金額|ご?請求(金)?額|お?支払(い)?(金)?額|税込(金額|合計)|お会計|現計/;
+const OCR_EXCL = /預り|預かり|お釣|釣り?銭|おつり|つり|お的|消費税|内税|外税|税額|対象|税率|ポイント|残高|割引|値引|点数|数量|小計|内訳|単価/;
+// OCR の文字を整える：全角→半角、¥のゆれ、日本語の文字の間の空白を詰める
+function ocrNorm(s) {
+  return toHalf(String(s == null ? "" : s)).replace(/\r/g, "")
+    .replace(/[\uFFE5\u00A5\\]/g, "¥").replace(/\u3000/g, " ")
+    .split("\n").map(l => fixYen(l.replace(/([^\x00-\x7F]) +(?=[^\x00-\x7F])/g, "$1").replace(/ +/g, " ").trim())).filter(Boolean).join("\n");
+}
+// ¥ の読み違い：「yj50」＝¥150、「y290」「#298」「*¥680」「%510」＝¥…
+// ※古い iPhone（iOS 16.3 以前）は正規表現の後ろ読み「(?<!…)」が使えず、アプリ全体が動かなくなるので使わない
+const fixYen = l => l.replace(/(^|[^A-Za-z0-9])[yY][jJ1l|]\s?(?=[\d.,])/g, "$1¥1").replace(/(^|[^A-Za-z0-9%])(?:[yY#*]+\s?¥?|%)(?=\d)/g, "$1¥").replace(/¥\s*¥/g, "¥");
+// 数字の読み違い（O→0, l→1 など）を、数字の並びの中だけ直す
+const fixDigits = l => l.replace(/[0-9OoIl|]*\d[0-9OoIl|,.]*/g, t => t.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1"));
+// 金額でない数字（日付・時刻・電話・登録番号・割合・数量・小数）を消す
+function stripNoise(l) {
+  return l.replace(/T\s?\d[\d\s-]{11,16}/g, " ")
+    .replace(/\d{2,4}\s*[\/.\-年]\s*\d{1,2}\s*[\/.\-月]\s*\d{1,2}\s*日?/g, " ").replace(/\d{1,2}\s*月\s*\d{1,2}\s*日/g, " ")
+    .replace(/令和\s*(\d{1,2}|元)\s*年/g, " ").replace(/R\s?\d{1,2}[.\/]\d{1,2}[.\/]\d{1,2}/g, " ")
+    .replace(/\d{1,2}\s*:\s*\d{2}(\s*:\s*\d{2})?/g, " ").replace(/\(?0\d{1,4}\)?\s*-\s*\d{1,4}\s*-\s*\d{3,4}/g, " ")
+    .replace(/〒?\s*\d{3}-\d{4}/g, " ").replace(/\d{1,2}(\.\d)?\s*%/g, " ").replace(/\d+\.\d{1,2}(?!\d)\s*(L|ℓ|リットル)?/g, " ")
+    .replace(/(No|NO|№|レジ|責|担当|伝票|取引)\s*[.:]?\s*\d+/g, " ").replace(/[x×X＊*]\s*\d{1,3}(?![\d,])/g, " ").replace(/\d{1,3}\s*(点|個|本|枚|コ|ケ|L|ℓ)(?![\d])/g, " ");
+}
+// 1行から金額を拾う：[{v:金額, yen:¥や円が付いているか}]
+function amountsIn(line) {
+  const out = [], s = stripNoise(fixDigits(line)).replace(/(\d)\s*([,.])\s*(?=\d{3}(?!\d))/g, "$1$2")
+    .replace(/¥\s*(\d[\d ,.]*\d)/g, (x, d) => "¥" + d.replace(/ /g, "")).replace(/(\d[\d ,.]*\d)\s*円/g, (x, d) => d.replace(/ /g, "") + "円");
+  const re = /(¥\s*)?(\d{1,3}(?:[,.]\d{3})+|\d{1,9})(?![\d])\s*(円|-|ー|―)?/g; let m;
+  while ((m = re.exec(s))) {
+    const raw = m[2], v = Number(raw.replace(/[,.]/g, ""));
+    if (!(v >= 1 && v <= 99999999)) continue;
+    if (/^\d{8,}$/.test(raw) && !m[1]) continue;     // 区切りのない長い数字は番号とみなす
+    out.push({ v, yen: !!(m[1] || (m[3] && m[3] !== "")) || /[,.]/.test(raw) });
+  }
+  return out;
+}
+function ocrDate(text, today) {
+  const t = fixDigits(text).replace(/(\d)[)\]]\s*日/g, "$11日"), cands = [];   // 「2)日」＝21日（1 を「)」と読み違えたとき）
+  const push = (y, m, d) => { const s = `${y}-${pad(m)}-${pad(d)}`; if (validIso(s)) cands.push(s); };
+  let m; const re = [
+    [/(20\d{2})\s*[年\/.\-]\s*(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})/g, x => push(+x[1], +x[2], +x[3])],
+    [/令和\s*(\d{1,2}|元)\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})/g, x => push(2018 + (x[1] === "元" ? 1 : +x[1]), +x[2], +x[3])],
+    [/R\s?(\d{1,2})\s*[.\/年]\s*(\d{1,2})\s*[.\/月]\s*(\d{1,2})/g, x => push(2018 + +x[1], +x[2], +x[3])],
+    [/(?:^|[^\d\/])(\d{2})\s*[\/.]\s*(\d{1,2})\s*[\/.]\s*(\d{1,2})(?![\d\/])/g, x => push(2000 + +x[1], +x[2], +x[3])],
+  ];
+  for (const [r, f] of re) while ((m = r.exec(t))) f(m);
+  if (!cands.length && (m = t.match(/(?:^|\D)(\d{1,2})\s*月\s*(\d{1,2})\s*日/))) {   // 年のない日付は今年（未来なら去年）
+    const y = Number(today.slice(0, 4)); let s = `${y}-${pad(+m[1])}-${pad(+m[2])}`;
+    if (s > today) s = `${y - 1}-${pad(+m[1])}-${pad(+m[2])}`;
+    if (validIso(s)) cands.push(s);
+  }
+  const lo = addDays(today, -730), hi = addDays(today, 1);
+  return cands.find(s => s >= lo && s <= hi) || "";
+}
+function ocrStore(lines) {
+  const skip = /領収|レシート|receipt|TEL|Tel|電話|FAX|〒|登録番号|^T\s?\d|様$|御中|ありがとう|いらっしゃ|毎度|ご来店|またのお越し|レジ|担当|責任者|伝票|^No|但し|上記|正に|年.{0,3}月.{0,3}日|\d{2,4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}|\d{1,2}:\d{2}|合計|小計|¥|円/i;
+  const clean = l => l.replace(/^[\s*#=\-_.・:：|「」『』【】\[\]()（）]+|[\s*#=\-_.・:：|「」『』【】\[\]()（）]+$/g, "");
+  const ok = s => {
+    if (!s || skip.test(s)) return false;
+    const jp = (s.match(/[ぁ-んァ-ヶ一-龠々]/g) || []).length, en = (s.match(/[A-Za-z]/g) || []).length;
+    if (!(jp >= 2 || (en >= 3 && /[A-Z]/.test(s)))) return false;          // 「ee」「am」などの読みくずは店名にしない
+    return (jp + en) / s.length >= 0.5;
+  };
+  // 手書きの領収書：店の名前は「上記正に領収…」の下にある
+  const at = lines.findIndex(l => /上記|正に領収|領収いたしました/.test(l));
+  if (at >= 0) for (const l of lines.slice(at + 1, at + 6)) { const s = clean(l); if (ok(s) && /会社|商店|店|堂|屋|事務所|工務|㈱|㈲|\(株\)|\(有\)/.test(s)) return s.slice(0, 30); }
+  for (const l of lines.slice(0, 8)) { const s = clean(l); if (ok(s) && !/様$|御中$/.test(s)) return s.slice(0, 30); }
+  return "";
+}
+const normKey = s => toHalf(String(s || "")).replace(/[\s\u3000]/g, "").toLowerCase();
+// 解いた結果：{date, total, totalHow, amounts[], rate, split8, split10, store, kamoku, kamokuWhy, card, invoice, text}
+function parseReceipt(raw, opt) {
+  opt = opt || {};
+  const today = opt.today || todayIso(), text = ocrNorm(raw), lines = text.split("\n");
+  const res = { text, date: ocrDate(text, today), total: 0, totalHow: "", amounts: [], rate: 10, split8: 0, split10: 0, store: "", kamoku: null, kamokuWhy: "", card: false, invoice: "" };
+  // 合計：合計の言葉がある行（金額が次の行に分かれたときは次の行も）
+  const strong = [], weak = [], all = [];
+  lines.forEach((l, i) => {
+    const a = amountsIn(l); a.forEach(x => all.push(Object.assign({ i }, x)));
+    const exc = OCR_EXCL.test(l);
+    const isTot = OCR_TOTAL.test(l) || /^\s*金\s*¥?\s*\d|円\s*也|¥\s*[\d,.]+\s*[-ー―]\s*$/.test(fixDigits(l)) || /^\S?計(?!算)/.test(l);   // 「哲計」＝合計の読み違い
+    if (exc) a.forEach(x => { x.ex = true; });
+    if (isTot && !exc) {
+      let got = a.filter(x => x.v >= 10);
+      if (!got.length && lines[i + 1] && !OCR_EXCL.test(lines[i + 1])) got = amountsIn(lines[i + 1]).filter(x => x.v >= 10);
+      if (got.length) strong.push(Math.max(...got.map(x => x.v)));
+    } else if (/小計/.test(l) && !/対象|税/.test(l)) {
+      const got = a.filter(x => x.v >= 10); if (got.length) weak.push(Math.max(...got.map(x => x.v)));
+    }
+  });
+  const yenAll = all.filter(x => x.yen && x.v >= 10);
+  // お預り − お釣 ＝ 合計（合計の行の数字が欠けたときの確かめ）
+  const di = lines.findIndex(l => /預り|預かり/.test(l) && !/対象|税/.test(l));
+  let byChange = 0;
+  if (di >= 0) {
+    const dep = Math.max(0, ...amountsIn(lines[di]).map(x => x.v));
+    const ci = lines.findIndex((l, i) => i > di && i <= di + 2 && /釣|おつり|お的|お約/.test(l));
+    const chg = ci >= 0 ? Math.max(0, ...amountsIn(lines[ci]).map(x => x.v)) : 0;
+    if (dep > 0 && chg > 0 && chg < dep) byChange = dep - chg;
+  }
+  const sMax = strong.length ? Math.max(...strong) : 0;
+  // 品物の金額を足した数（合計の行より上の金額。1行に1つ。数字が欠けたかの確かめだけに使う）
+  const ti = lines.findIndex(l => (OCR_TOTAL.test(l) || /^\S?計(?!算)/.test(l)) && !OCR_EXCL.test(l));
+  let itemSum = 0;
+  if (ti > 0) lines.slice(0, ti).forEach(l => { if (OCR_EXCL.test(l) || /対象|税/.test(l)) return; const a = amountsIn(l).filter(x => x.v >= 10); if (a.length) itemSum += a[a.length - 1].v; });
+  // 例：合計「も,376」＝¥1,376 の頭の数字が欠けたとき
+  const fix = [[byChange, "お預り−お釣から計算"], [itemSum, "品物の金額を足して計算"]].find(([v]) => sMax && v > sMax && String(v).endsWith(String(sMax)));
+  if (fix) { res.total = fix[0]; res.totalHow = `${fix[1]}（合計の行の数字が欠けていたため。確かめてください）`; yenAll.push({ v: fix[0], yen: true }); }
+  else if (strong.length) { res.total = Math.max(...strong); res.totalHow = "合計の行から"; }
+  else if (byChange) { res.total = byChange; res.totalHow = "お預り−お釣から計算"; yenAll.push({ v: byChange, yen: true }); }
+  else if (weak.length) { res.total = Math.max(...weak); res.totalHow = "小計の行から（合計の行が読めませんでした）"; }
+  else if (yenAll.some(x => !x.ex)) { res.total = Math.max(...yenAll.filter(x => !x.ex).map(x => x.v)); res.totalHow = "いちばん大きい金額（合計の行が読めませんでした）"; }
+  // 金額の候補（押して選べるもの）：¥・円・カンマ付き、または合計の金額。大きい順に8つまで
+  const seen = new Set(); res.amounts = yenAll.map(x => x.v).concat(res.total ? [res.total] : []).sort((a, b) => b - a).filter(v => !seen.has(v) && seen.add(v)).slice(0, 8);
+  // 税率：8%対象・10%対象の金額、軽減税率のしるし
+  const taxAmts = [];
+  lines.forEach(l => {
+    const f = fixDigits(l);
+    if (/対象/.test(f) && !/※|★/.test(f)) { const t = f.split("対象").slice(1).join(" "), v = (amountsIn(t)[0] || {}).v; if (v) taxAmts.push(v); }
+    const m = f.match(/(8|10)\s*%?[^\d¥]{0,6}対象[^\d¥]*([¥\d][\d,.¥\s]*)/) || f.match(/(?:軽減|(8))[^\d¥]{0,8}対象[^\d¥]*([¥\d][\d,.¥\s]*)/);
+    if (!m) return;
+    const v = (amountsIn(m[2])[0] || {}).v || 0; if (!v) return;
+    if (m[1] === "10") res.split10 = res.split10 || v; else res.split8 = res.split8 || v;
+  });
+  // 片方の税率しか読めなかったとき：合計 − 読めた方 と同じ「対象」の金額があれば、それをもう片方にする
+  if (res.total && (res.split8 > 0) !== (res.split10 > 0)) {
+    const known = res.split8 || res.split10, other = taxAmts.find(v => v !== known && v + known === res.total);
+    if (other) { if (res.split8) res.split10 = other; else res.split8 = other; }
+  }
+  const has8 = res.split8 > 0 || /軽減|[（(]軽[)）]|※|★|8\s*%/.test(text), has10 = res.split10 > 0 || /10\s*%/.test(text);
+  res.rate = has8 && !has10 ? 8 : 10;
+  if (!(res.split8 && res.split10)) { res.split8 = 0; res.split10 = 0; }
+  // 店名
+  res.store = ocrStore(lines);
+  const brand = text.match(OCR_BRANDS);
+  if (brand && (!res.store || !normKey(res.store).includes(normKey(brand[0])))) res.store = res.store ? `${brand[0]} ${res.store}`.slice(0, 30) : brand[0];
+  res.card = lines.some(l => OCR_CARD.test(l) && !/ポイント|会員|メンバーズ/.test(l));
+  const inv = fixDigits(text).match(/T\s?(\d[\d\s-]{11,16}\d)/); if (inv) { const d = inv[1].replace(/\D/g, ""); if (d.length === 13) res.invoice = "T" + d; }
+  // 科目：① 前に同じ店で入れた科目 ② 言葉の決まり
+  const key = normKey(res.store);
+  if (key.length >= 2 && Array.isArray(opt.history)) {
+    const cnt = {};
+    opt.history.forEach(e => { const k = KM[e.k]; if (!k || k.kubun !== "出金" || !e.t) return; const t = normKey(e.t); if (t.includes(key) || (key.includes(t) && t.length >= 3)) cnt[e.k] = (cnt[e.k] || 0) + 1; });
+    const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (best) { res.kamoku = best; res.kamokuWhy = `前に「${res.store}」で入れた科目（${cnt[best]}回）`; }
+  }
+  if (!res.kamoku) {
+    const score = {}, why = {}, item = {};
+    const kwText = lines.filter(l => !OCR_NOKW.test(l)).join("\n");
+    OCR_RULES.forEach(([k, w, re]) => { const m = kwText.match(re); if (m) { score[k] = (score[k] || 0) + w; if (!why[k] || w === 3) why[k] = m[0]; if (w === 3) item[k] = m[0]; } });
+    if (score["修繕費"] && score["車両関係費"]) { delete score["修繕費"]; delete item["修繕費"]; }
+    if (score["地代家賃"]) { delete score["旅費交通費"]; delete item["旅費交通費"]; }
+    const ks = Object.keys(score).sort((a, b) => score[b] - score[a]), items = Object.keys(item);
+    if (items.length >= 2) res.kamokuAlt = items.map(k => `${short(k)}（${item[k]}）`);   // 品物で科目が分かれる → 決めない
+    else if (ks.length && (ks.length === 1 || score[ks[0]] > score[ks[1]])) { res.kamoku = ks[0]; res.kamokuWhy = `「${why[ks[0]]}」の言葉から`; }
+  }
+  return res;
+}
+/* </OCR-PARSE> */
+
+/* ---------------- 領収書の読み取り（端末の中だけで文字を読む。写真はどこにも送らず、保存もしない） ---------------- */
+const ocr = { worker: null, loading: null, run: 0, idle: 0, res: null, busy: false };
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("script")); document.head.append(s); });
+}
+function ocrProgress(p, label) {
+  const bar = $("ocrBar"); bar.hidden = p == null; if (p != null) $("ocrBarIn").style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + "%";
+  if (label) $("ocrMsg").textContent = label;
+}
+async function ocrWorker() {
+  if (ocr.worker) return ocr.worker;
+  if (!ocr.loading) ocr.loading = (async () => {
+    if (!window.Tesseract) await loadScript("ocr/tesseract.min.js");
+    const w = await Tesseract.createWorker("jpn", 1, {
+      workerPath: "ocr/worker.min.js", corePath: "ocr/", langPath: "ocr", gzip: true, workerBlobURL: false,
+      logger: m => {
+        if (!ocr.busy) return;
+        const st = m.status || "";
+        if (st === "recognizing text") ocrProgress(m.progress, "読み取り中…");
+        else if (/load|initializ/.test(st)) ocrProgress(null, "読み取りの準備中…\n（はじめての時だけ、約6MBを読み込みます。Wi-Fiだと速く終わります）");
+      },
+    });
+    await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1", user_defined_dpi: "300" });
+    ocr.worker = w; return w;
+  })();
+  try { return await ocr.loading; } finally { ocr.loading = null; }
+}
+function ocrSleepLater() {   // 使い終わって3分たったら、メモリを空ける
+  clearTimeout(ocr.idle);
+  ocr.idle = setTimeout(() => { if (ocr.worker && !ocr.busy) { ocr.worker.terminate(); ocr.worker = null; } }, 180000);
+}
+// 写真を整える：長い辺を2000pxに、白黒に、影をならして、濃淡をはっきり
+async function ocrPrep(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image")); i.src = url; });
+    const W0 = img.naturalWidth, H0 = img.naturalHeight; if (!W0 || !H0) throw new Error("image");
+    const long = Math.max(W0, H0), sc = long > 2000 ? 2000 / long : long < 1200 ? Math.min(2, 1200 / long) : 1;
+    const w = Math.round(W0 * sc), h = Math.round(H0 * sc);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
+    const id = cx.getImageData(0, 0, w, h), px = id.data, g = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+    // 影ならし：小さく縮めた明るさ（背景）で割る
+    const bw = Math.max(8, Math.round(w / 24)), bh = Math.max(8, Math.round(h / 24));
+    const gc = document.createElement("canvas"); gc.width = w; gc.height = h;
+    const gx = gc.getContext("2d", { willReadFrequently: true }), gi = gx.createImageData(w, h);
+    for (let j = 0, i = 0; j < g.length; j++, i += 4) { gi.data[i] = gi.data[i + 1] = gi.data[i + 2] = g[j]; gi.data[i + 3] = 255; }
+    gx.putImageData(gi, 0, 0);
+    const sm = document.createElement("canvas"); sm.width = bw; sm.height = bh;
+    const sx = sm.getContext("2d"); sx.imageSmoothingQuality = "high"; sx.drawImage(gc, 0, 0, bw, bh);
+    const bg = document.createElement("canvas"); bg.width = w; bg.height = h;
+    const bx = bg.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingQuality = "high"; bx.filter = "blur(2px)"; bx.drawImage(sm, 0, 0, w, h);
+    const b = bx.getImageData(0, 0, w, h).data;
+    const hist = new Uint32Array(256);
+    for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.min(255, Math.round(g[j] * 255 / Math.max(40, b[i]))); g[j] = v; hist[v]++; }
+    let lo = 0, hi = 255, acc = 0; const n = g.length;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.01) { lo = v; break; } }
+    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break; } }
+    const span = Math.max(30, hi - lo);
+    for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.max(0, Math.min(255, Math.round((g[j] - lo) * 255 / span))); px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
+    cx.putImageData(id, 0, 0);
+    return cv;
+  } finally { URL.revokeObjectURL(url); }
+}
+function ocrClose() {
+  if (ocr.busy) { ocr.run++; ocr.busy = false; if (ocr.worker) { ocr.worker.terminate(); ocr.worker = null; } }
+  $("ocrBox").hidden = true; ocr.res = null; ocr.before = null;
+}
+// 読み取る前の入力欄を覚えておき、「元に戻す」で戻す
+function ocrUndo() {
+  const b = ocr.before; if (!b) return;
+  Object.assign(ui, { date: b.date, kubun: b.kubun, kamoku: b.kamoku, pay: b.pay, rate: b.rate, client: b.client });
+  $("fAmt").value = b.amt; $("fMemo").value = b.memo; $("more").open = b.more; $("fErr").hidden = true;
+  renderDate(); renderForm(); renderDay(); ocrClose(); toast("入力欄を元に戻しました");
+}
+async function readReceipt(file) {
+  const run = ++ocr.run; ocr.busy = true; clearTimeout(ocr.idle);
+  const box = $("ocrBox"); box.hidden = false;
+  ["ocrRes", "ocrAmtBox", "ocrWarn", "ocrRawBox", "ocrGo", "ocrUndo"].forEach(id => { $(id).hidden = true; });
+  $("ocrClose").textContent = "やめる";
+  ocrProgress(null, "写真を整えています…");
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  try {
+    const cv = await ocrPrep(file);
+    if (run !== ocr.run) return;
+    const w = await ocrWorker();
+    if (run !== ocr.run) return;
+    ocrProgress(0, "読み取り中…");
+    const r = await w.recognize(cv);
+    if (run !== ocr.run) return;
+    ocr.busy = false; ocrSleepLater();
+    const res = parseReceipt(r.data.text || "", { today: todayIso(), history: entries });
+    showReceipt(res);
+  } catch (e) {
+    if (run !== ocr.run) return;
+    ocr.busy = false; if (ocr.worker) { try { ocr.worker.terminate(); } catch (x) { /* 何もしない */ } ocr.worker = null; }
+    ocrProgress(null, String(e && e.message) === "image" ? "写真を開けませんでした。別の写真で試してください。" : "読み取りの準備ができませんでした。\n電波のよい所で、もう一度ためしてください（はじめての時はインターネットが必要です）。");
+    $("ocrClose").textContent = "閉じる";
+  }
+}
+function ocrRow(dl, label, value, note, none) {
+  const dt = document.createElement("dt"); dt.textContent = label;
+  const dd = document.createElement("dd"); if (none) dd.className = "none"; dd.textContent = value;
+  if (note) { const s = document.createElement("small"); s.textContent = note; dd.append(s); }
+  dl.append(dt, dd);
+}
+function setOcrAmount(v, rate) {
+  $("fAmt").value = yen0(v); if (rate) ui.rate = rate; $("fErr").hidden = true;
+  $("ocrAmts").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === v && (!rate || Number(b.dataset.r || 0) === rate || !b.dataset.r))));
+  renderForm();
+}
+function showReceipt(res) {
+  ocr.res = res;
+  $("ocrClose").textContent = "閉じる"; ocrProgress(null, "");
+  const empty = !res.text.replace(/\s/g, "");
+  if (empty || (!res.total && !res.date && !res.store)) {
+    $("ocrMsg").textContent = "文字をうまく読み取れませんでした。\n明るい所で、領収書を真上から、画面いっぱいに撮ってもう一度ためしてください。金額は手で入れることもできます。";
+    if (!empty) { $("ocrRaw").textContent = res.text; $("ocrRawBox").hidden = false; }
+    return;
+  }
+  // 入力欄に入れる（登録はしない。確かめてから「登録」を押してもらう）
+  ocr.before = { date: ui.date, kubun: ui.kubun, kamoku: ui.kamoku, pay: ui.pay, rate: ui.rate, client: ui.client, amt: $("fAmt").value, memo: $("fMemo").value, more: $("more").open };
+  const dateMoved = res.date && res.date !== ui.date;
+  if (res.date) ui.date = res.date;
+  ui.client = null; ui.kubun = "出金"; ui.kamoku = res.kamoku; ui.pay = "現金"; ui.rate = res.rate;
+  if (res.total) $("fAmt").value = yen0(res.total);
+  if (res.store) $("fMemo").value = res.store;
+  $("fErr").hidden = true;
+  if (!res.kamoku || !currentScenario()) $("more").open = true;
+  renderDate(); renderForm(); renderDay();
+  $("ocrMsg").textContent = "読み取りました。下の入力欄に入れたので、確かめてから「登録」を押してください。";
+  const dl = $("ocrRes"); dl.textContent = "";
+  ocrRow(dl, "日付", res.date ? wareki(res.date) : "見つかりませんでした", res.date ? (dateMoved ? "この日付に切り替えました" : "") : `いま選んでいる日（${wareki(ui.date)}）のままです`, !res.date);
+  ocrRow(dl, "金額", res.total ? `¥${yen0(res.total)}` : "見つかりませんでした", res.total ? res.totalHow : "手で入れてください", !res.total);
+  ocrRow(dl, "店名", res.store || "見つかりませんでした", res.store ? "摘要に入れました。品名を足すと後で分かりやすくなります" : "", !res.store);
+  ocrRow(dl, "科目", res.kamoku ? short(res.kamoku) : "決められませんでした", res.kamoku ? `${res.kamokuWhy}。ちがうときは選び直してください` : "「そのほかの科目から選ぶ」から選んでください", !res.kamoku);
+  if (res.invoice) ocrRow(dl, "登録番号", res.invoice, "インボイス（適格請求書）の番号があります");
+  dl.hidden = false;
+  // 金額の候補
+  const ab = $("ocrAmts"); ab.textContent = "";
+  const addChip = (v, label, rate) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = String(v); if (rate) b.dataset.r = String(rate);
+    b.append(`¥${yen0(v)}`); if (label) { const s = document.createElement("small"); s.textContent = label; b.append(s); }
+    b.setAttribute("aria-pressed", String(v === res.total && !rate)); b.addEventListener("click", () => setOcrAmount(v, rate)); ab.append(b);
+  };
+  if (res.split8 && res.split10) { addChip(res.split8, "8%の分", 8); addChip(res.split10, "10%の分", 10); }
+  res.amounts.filter(v => !(res.split8 && res.split10 && (v === res.split8 || v === res.split10))).forEach(v => addChip(v, v === res.total ? "合計" : ""));
+  $("ocrAmtLbl").textContent = res.split8 && res.split10 ? "金額がちがうときや、8%と10%を分けるときは、金額を押してください" : "金額がちがうときは、正しい金額を押してください";
+  $("ocrAmtBox").hidden = ab.childElementCount < 2;
+  // 気をつけること
+  const warn = [];
+  if (res.split8 && res.split10) warn.push("8%（食品など）と10%の品物が混ざっています。「8%の分」「10%の分」を押して、2回に分けて登録してください。品物によって科目もちがうことがあるので、そのつど科目も選び直してください。");
+  if (res.card) warn.push("カード・電子マネーで払ったようです。店のクレジットカードなど、あとで口座から引き落とされる払い方なら、支払方法を「掛け」にしてください（未払金として残り、引き落としの日に「未払金支払」で消します）。");
+  if (res.kamokuAlt && res.kamokuAlt.length) warn.push(`品物によって科目が分かれます：${res.kamokuAlt.join("・")}。科目ごとに金額を分けて登録してください。`);
+  else if (!res.kamoku) warn.push("コンビニ・スーパー・ホームセンターなどは、買った物で科目が変わります。");
+  if (res.total >= 100000 && (res.kamoku === "消耗品費" || !res.kamoku)) warn.push("10万円以上の道具・機械・パソコンなどは、消耗品費にせず「減価償却」にすることがあります（青色申告なら30万円未満は一度に経費にできる特例もあります）。迷うときは税理士や税務署に確かめてください。");
+  if (res.kamoku === "接待交際費") warn.push("接待交際費は、だれと・何人で・何のためかを摘要に書いておくと安心です（例：○○様と打合せ 2名）。");
+  warn.push("領収書は捨てずに、7年間とっておいてください。");
+  const wl = $("ocrWarn"); wl.textContent = "";
+  warn.forEach(t => { const li = document.createElement("li"); li.textContent = t; wl.append(li); });
+  wl.hidden = !warn.length;
+  $("ocrRaw").textContent = res.text; $("ocrRawBox").hidden = false; $("ocrRawBox").open = false;
+  $("ocrGo").hidden = false; $("ocrUndo").hidden = false;
+}
+
 /* ---------------- イベント ---------------- */
-const setDate = s => { if (validIso(s)) ui.date = s; renderDate(); renderDay(); };
+const setDate = s => { if (validIso(s)) ui.date = s; renderDate(); renderForm(); renderDay(); };
 $("dDate").addEventListener("change", e => setDate(e.target.value));
 $("dPrev").addEventListener("click", () => setDate(addDays(ui.date, -1)));
 $("dNext").addEventListener("click", () => setDate(addDays(ui.date, 1)));
@@ -1359,15 +1938,47 @@ $("dToday").addEventListener("click", () => setDate(todayIso()));
 document.querySelectorAll(".quick").forEach(box => box.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const s = SCN[Number(b.dataset.i)];
-  ui.kubun = s.kubun; ui.kamoku = s.k; ui.pay = s.p; ui.rate = s.r || 10;
+  ui.kubun = s.kubun; ui.kamoku = s.k; ui.pay = s.p; ui.rate = s.r || 10; ui.client = null;
   $("fErr").hidden = true; renderForm();
   $("fAmt").focus();
 }));
-$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.kamoku = b.dataset.k; $("fErr").hidden = true; renderForm(); });
+$("clientChips").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ci === "add") goClients(); else useClient(b.dataset.ci);
+});
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.kamoku = b.dataset.k; ui.client = null; $("fErr").hidden = true; renderForm(); });
+// 領収書の読み取り
+$("ocrLabel").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ocrFile").click(); } });
+$("ocrFile").addEventListener("change", ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) readReceipt(f); });
+$("ocrClose").addEventListener("click", ocrClose);
+$("ocrUndo").addEventListener("click", ocrUndo);
+$("ocrGo").addEventListener("click", () => { $("pick").scrollIntoView({ block: "start", behavior: "smooth" }); });
+// 得意先の登録（設定）
+$("clPay").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.clPay = b.dataset.v; renderClients(); });
+$("clRate").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.clRate = Number(b.dataset.v); renderClients(); });
+$("clAmt").addEventListener("input", e => { const v = parseAmt(e.target.value); e.target.value = v ? v.toLocaleString("ja-JP") : ""; });
+["clName", "clAmt"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); } }));
+$("clCancel").addEventListener("click", () => { resetClientForm(); renderClients(); });
+$("clBack").addEventListener("click", () => show("v-input"));
+$("clForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const n = $("clName").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 30), a = parseAmt($("clAmt").value), err = $("clErr");
+  const dupIdx = settings.clients.findIndex(c => c.n === n);
+  const msg = !n ? "名前を入れてください。" : dupIdx >= 0 && dupIdx !== ui.clEdit ? `「${n}」はもう登録してあります。直すときは一覧の「直す」を押してください。` : ui.clEdit == null && settings.clients.length >= MAX_CLIENTS ? `得意先は${MAX_CLIENTS}件まで登録できます。使わない得意先を削除してください。` : "";
+  if (msg) { err.textContent = msg; err.hidden = false; return; }
+  err.hidden = true;
+  const c = { n, a, p: ui.clPay, r: ui.clRate }, editing = ui.clEdit != null;
+  const list = settings.clients.slice(); if (editing) list[ui.clEdit] = c; else list.push(c);
+  settings = Object.assign({}, settings, { clients: list });
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  resetClientForm(); ui.client = null;
+  const ok = commit(); renderClients(); renderForm();
+  toast(ok ? `${editing ? "直しました" : "登録しました"}：${n}（「入力」の得意先ボタンに出ます）` : "保存できませんでした");
+});
 $("segKubun").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (ui.kubun !== b.dataset.v) { ui.kubun = b.dataset.v; ui.kamoku = null; } renderForm(); });
 $("segRate").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.rate = Number(b.dataset.v); renderForm(); });
 $("segPay").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.pay = b.dataset.v; renderForm(); });
-$("fAmt").addEventListener("input", e => { const v = parseAmt(e.target.value); e.target.value = v ? v.toLocaleString("ja-JP") : ""; });
+$("fAmt").addEventListener("input", e => { const v = parseAmt(e.target.value); e.target.value = v ? v.toLocaleString("ja-JP") : ""; e.target.closest(".amtWrap").classList.remove("bad"); });
 // キーボードの「完了」「改行」では登録せず、キーボードを閉じるだけ（登録はボタンで）
 ["fAmt", "fMemo"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); } }));
 $("btnCancel").addEventListener("click", cancelEdit);
@@ -1377,16 +1988,22 @@ $("entryForm").addEventListener("submit", ev => {
   if (Date.now() < saveLock) return;                 // 2度押しを防ぐ
   const a = parseAmt($("fAmt").value), err = $("fErr");
   const msg = !validIso(ui.date) ? "日付を確かめてください。" : !ui.kamoku ? "どんなお金の動きかを、上のボタンから選んでください。" : !a ? "金額を入れてください。" : "";
-  if (msg) { err.textContent = msg; err.hidden = false; return; }
-  err.hidden = true;
+  if (msg) {
+    err.textContent = msg; err.hidden = false;
+    if (!ui.kamoku) $("quickIn").scrollIntoView({ block: "center", behavior: "smooth" });
+    else if (!a) { $("fAmt").focus(); $("fAmt").closest(".amtWrap").classList.add("bad"); }
+    return;
+  }
+  if (a >= 1000000 && ui.bigOk !== a) { ui.bigOk = a; err.textContent = `¥${yen0(a)}（${Math.floor(a / 10000).toLocaleString("ja-JP")}万円）で合っていますか？ よければもう一度「登録」を押してください。`; err.hidden = false; return; }
+  ui.bigOk = 0; err.hidden = true;
   const k = KM[ui.kamoku];
   const old = ui.editing ? entries.find(x => x.id === ui.editing) : null;
   const e = { id: old ? old.id : newId(), d: ui.date, k: k.name, a, t: $("fMemo").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 100),
-    r: k.split ? (ui.rate === 8 ? 8 : 10) : null, p: k.cat === "資金" ? "現金" : ui.pay, ts: old ? old.ts : Date.now() };
+    r: k.split ? (ui.rate === 8 ? 8 : 10) : null, p: cashOnly(k) || (BANK_OK.has(k.name) && ui.pay === "掛け") ? "現金" : ui.pay, ts: old ? old.ts : Date.now() };
   entries = old ? entries.map(x => x.id === old.id ? e : x) : entries.concat([e]);
   const ok = commit();
-  ui.editing = null; ui.kamoku = null; ui.rate = 10; ui.pay = "現金";
-  $("fAmt").value = ""; $("fMemo").value = "";
+  ui.editing = null; ui.kamoku = null; ui.rate = 10; ui.pay = "現金"; ui.client = null;
+  $("fAmt").value = ""; $("fMemo").value = ""; ocrClose();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   saveLock = Date.now() + 700; $("btnSave").disabled = true; setTimeout(() => { $("btnSave").disabled = false; }, 700);
   renderAll();
@@ -1424,6 +2041,7 @@ $("bkMake").addEventListener("click", () => {
   showReady("rdBk", b, `日計帳_バックアップ_${todayIso()}.json`, `${entries.length}件・${kb(b.size)}`);
 });
 document.querySelectorAll(".ready .rd-share").forEach(b => b.addEventListener("click", () => shareReady(b.closest(".ready").id)));
+$("setupGo").addEventListener("click", () => { show("v-set"); $("stStart").focus(); });
 $("bkGo").addEventListener("click", () => { show("v-set"); $("bkCard").scrollIntoView({ block: "start" }); });
 $("impLabel").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("impFile").click(); } });
 $("impFile").addEventListener("change", async ev => {
@@ -1442,6 +2060,7 @@ $("impAdd").addEventListener("click", () => {
   entries = entries.concat(add);
   let extra = "";
   if (res.settings && settingsEmpty()) { settings = res.settings; extra = "設定も戻しました。"; }
+  else if (res.settings && !settings.clients.length && res.settings.clients.length) { settings = Object.assign({}, settings, { clients: res.settings.clients }); extra = "得意先も戻しました。"; }
   const ok = commit(); renderAll();
   finishImport(`${add.length}件を追加しました（同じ記録 ${plan.dup.length}件はとばしました${res.invalid.length ? `・読めない行 ${res.invalid.length}件` : ""}）。${extra}`, ok);
 });
@@ -1473,7 +2092,7 @@ $("setForm").addEventListener("submit", ev => {
   if (start && !validIso(start)) { err.textContent = "記帳を始める日を確かめてください（2000年〜2099年）。"; err.hidden = false; return; }
   err.hidden = true;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  settings = { name: $("stName").value.trim().slice(0, 60), start, cash: parseSigned($("stCash").value) };
+  settings = Object.assign({}, settings, { name: $("stName").value.trim().slice(0, 60), start, cash: parseSigned($("stCash").value) });
   const ok = commit(); renderAll(); renderSettings();
   toast(ok ? "設定を保存しました" : "設定を保存できませんでした");
 });
