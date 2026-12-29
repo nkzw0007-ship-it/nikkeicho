@@ -919,7 +919,9 @@ function normEntry(x) {
   const t = String(x.t == null ? "" : x.t).replace(/[\r\n\t]+/g, " ").trim().slice(0, 200);
   const ts = Number(x.ts) > 0 && Number.isFinite(Number(x.ts)) ? Number(x.ts) : 0;
   const id = typeof x.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : "";
-  return { ok: true, e: { id, d, k, a, t, r, p, ts } };
+  const e = { id, d, k, a, t, r, p, ts };
+  if (typeof x.v === "string" && /^T\d{13}$/.test(x.v)) e.v = x.v;   // 領収書の登録番号（読み取りから登録したとき。次に同じ店を読んだとき摘要を出す）
+  return { ok: true, e };
 }
 const MAX_CLIENTS = 40;
 // 得意先（売上の相手）：{n:名前, a:いつもの金額(0=決めない), p:受け取り方, r:税率}
@@ -1186,13 +1188,13 @@ function onDelete(e) {
 }
 function startEdit(e) {
   const k = kOf(e); if (!k) return;
-  ui.editing = e.id; ui.kubun = k.kubun; ui.kamoku = e.k; ui.rate = Number(e.r) === 8 ? 8 : 10; ui.pay = e.p || "現金"; ui.date = e.d;
+  ui.editing = e.id; ui.ocrInv = ""; ui.kubun = k.kubun; ui.kamoku = e.k; ui.rate = Number(e.r) === 8 ? 8 : 10; ui.pay = e.p || "現金"; ui.date = e.d;
   $("fAmt").value = yen0(e.a); $("fMemo").value = e.t || ""; $("fErr").hidden = true;
   if (!currentScenario()) $("more").open = true;     // かんたん入力にない組み合わせは、科目の一覧を開いて見せる
   renderDate(); renderForm(); renderDay();
   $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function cancelEdit() { ui.editing = null; ui.kamoku = null; ui.client = null; $("fAmt").value = ""; $("fMemo").value = ""; ui.rate = 10; ui.pay = "現金"; $("fErr").hidden = true; renderForm(); }
+function cancelEdit() { ui.editing = null; ui.ocrInv = ""; ui.kamoku = null; ui.client = null; $("fAmt").value = ""; $("fMemo").value = ""; ui.rate = 10; ui.pay = "現金"; $("fErr").hidden = true; renderForm(); }
 
 /* --- 得意先（売上の相手）：入力のボタンと、設定での登録 --- */
 const payWord = p => p === "普通預金" ? "振込" : p === "掛け" ? "あとで請求" : p;
@@ -1601,8 +1603,89 @@ const OCR_RULES = [
 ];
 // 科目の決まりに使わない行：支払方法・ポイント・お店の宣伝・印紙税の承認文・印紙の枠だけの行
 const OCR_NOKW = /通話料(有料|無料)|フリーダイヤル|お問い?合わ?せ|ポイント|会員|au\s?PAY|d払い|PayPay|ペイペイ|楽天ペイ|楽天Edy|メルペイ|広告の品|広告品|チラシ(の品|掲載)|印紙税申告納付|税務署承認|^\s*収入印紙\s*$|無料駐車場|駐車場(完備|あり|有)|インターネット(通販|ショップ|で|でも|から|限定)|ギフト(承|券取扱)|ホームページ|https?:|www\./i;
-// よく見る店の名前（店名の行が読めなかったときの手がかり）
-const OCR_BRANDS = /ENEOS|エネオス|出光|apollostation|コスモ石油|宇佐美|セブン-?イレブン|ローソン|ファミリーマート|ミニストップ|ダイソー|DAISO|セリア|キャンドゥ|コメリ|ナフコ|ハンズマン|ニシムタ|カインズ|ワークマン|イオン|タイヨー|Aコープ|日本郵便|郵便局|ヤマト運輸|佐川急便|オートバックス|イエローハット/i;
+// よく見る店：[正しい書き方, 日本語などの書き方, ロゴの英字（小文字・記号なし。少し読みくずれても当てる）]
+// 店名はロゴで印刷されていて読みくずれることが多いので、この一覧に当てて正しい書き方にする
+const OCR_SHOPS = [
+  ["セブン-イレブン", /セブン.?イレブン/, ["seveneleven", "7eleven"]], ["ローソン", /ローソン/, ["lawson"]],
+  ["ファミリーマート", /ファミリーマート|ファミマ/, ["familymart"]], ["ミニストップ", /ミニストップ/, ["ministop"]],
+  ["デイリーヤマザキ", /デイリーヤマザキ/, ["dailyyamazaki"]], ["ポプラ", /ポプラ/, ["poplar"]],
+  ["イオン", /イオン(?!カード|銀行|ラウンジ)/, ["aeon"]], ["マックスバリュ", /マックスバリュ/, ["maxvalu"]],
+  ["タイヨー", /タイヨー/, []], ["ニシムタ", /ニシムタ/, []], ["山形屋", /山形屋/, []], ["Aコープ", /Aコープ|エーコープ/, ["acoop"]],
+  ["トライアル", /トライアル/, ["trial"]], ["ミスターマックス", /ミスターマックス/, ["mrmax"]], ["ダイレックス", /ダイレックス/, ["direx"]],
+  ["業務スーパー", /業務スーパー/, []], ["ドラッグイレブン", /ドラッグイレブン/, ["drugeleven"]], ["ドラッグストアコスモス", /ドラッグストアコスモス|ディスカウントドラッグコスモス/, []],
+  ["マツモトキヨシ", /マツモトキヨシ/, ["matsumotokiyoshi"]], ["ウエルシア", /ウエルシア/, ["welcia"]], ["サンドラッグ", /サンドラッグ/, ["sundrug"]], ["ツルハドラッグ", /ツルハ/, ["tsuruha"]],
+  ["コメリ", /コメリ/, ["komeri"]], ["ホームプラザナフコ", /(?:ホームプラザ)?ナフコ/, ["nafco"]], ["ハンズマン", /ハンズマン/, ["handsman"]],
+  ["カインズ", /カインズ/, ["cainz"]], ["DCM", /DCM/, ["dcm"]], ["グッデイ", /グッデイ/, ["gooday"]], ["ホームワイド", /ホームワイド/, []],
+  ["ダイソー", /ダイソー|DAISO/i, ["daiso"]], ["セリア", /セリア/, ["seria"]], ["キャンドゥ", /キャンドゥ/, ["cando"]], ["ワークマン", /ワークマン/, ["workman"]],
+  ["ENEOS", /ENEOS|エネオス/i, ["eneos"]], ["出光", /出光|アポロステーション/, ["apollostation", "idemitsu"]], ["コスモ石油", /コスモ石油/, []],
+  ["宇佐美", /宇佐美/, ["usami"]], ["キグナス", /キグナス/, []], ["JA-SS", /JA-?SS/, []],
+  ["オートバックス", /オートバックス/, ["autobacs"]], ["イエローハット", /イエローハット/, ["yellowhat"]], ["ジェームス", /ジェームス/, []],
+  ["ヤマダデンキ", /ヤマダ電機|ヤマダデンキ/, ["yamadadenki"]], ["エディオン", /エディオン/, ["edion"]], ["ケーズデンキ", /ケーズデンキ/, []], ["ベスト電器", /ベスト電器/, []],
+  ["スポーツデポ", /スポーツデポ/, ["sportsdepo"]], ["アルペン", /アルペン/, ["alpen"]], ["ゼビオ", /ゼビオ/, ["xebio"]],
+  ["ニトリ", /ニトリ/, ["nitori"]], ["ユニクロ", /ユニクロ/, ["uniqlo"]], ["しまむら", /しまむら/, []], ["無印良品", /無印良品/, []], ["TSUTAYA", /TSUTAYA|ツタヤ/i, ["tsutaya"]],
+  ["日本郵便", /日本郵便|郵便局/, []], ["ヤマト運輸", /ヤマト運輸/, []], ["佐川急便", /佐川急便/, []],
+  ["NEXCO", /NEXCO|ネクスコ|西日本高速道路|中日本高速道路|東日本高速道路/i, ["nexco"]],
+  ["スターバックス", /スターバックス/, ["starbucks"]], ["マクドナルド", /マクドナルド/, ["mcdonalds"]], ["ジョイフル", /ジョイフル/, ["joyfull"]],
+  ["ガスト", /ガスト(?!ーブ)/, ["gusto"]], ["すき家", /すき家/, []], ["吉野家", /吉野家/, []], ["コメダ珈琲店", /コメダ/, []], ["ドトール", /ドトール/, ["doutor"]],
+  ["モスバーガー", /モスバーガー/, ["mosburger"]], ["丸亀製麺", /丸亀製麺/, []], ["リンガーハット", /リンガーハット/, []], ["ほっともっと", /ほっともっと/, []], ["CoCo壱番屋", /CoCo壱番屋|ココイチ/, []],
+];
+// 2つの文字の並びの違い（1文字の入れ替え・抜け・足しを1と数える）
+function ocrDist(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (x, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// 一覧の店を探す：{name, re（その行の店名の部分）, line}。上の方の行を先に、なければ全体から
+function ocrShop(lines) {
+  const kana = l => l.replace(/([ァ-ヶー])[一―－‐-](?=[ァ-ヶー]|$)/g, "$1ー");   // カタカナの「ー」を「一」「-」に読み違えたとき
+  const tryLines = ls => {
+    for (const l0 of ls) {
+      const l = kana(l0);
+      for (const [name, re] of OCR_SHOPS) { const m = l.match(re); if (m) return { name, re, line: l0 }; }
+      // ロゴの英字：1語、または続く2〜3語をつないで比べる（「FamilyKiart」＝FamilyMart、「7-ELEVEn」）
+      const w = l.split(/\s+/).map(x => x.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean);
+      for (let i = 0; i < w.length; i++) for (let n = 1; n <= 3 && i + n <= w.length; n++) {
+        const t = w.slice(i, i + n).join(""); if (t.length < 3) continue;
+        for (const [name, , keys] of OCR_SHOPS) for (const k of keys) {
+          const lim = k.length >= 10 ? 2 : k.length >= 6 ? 1 : 0;
+          if (Math.abs(t.length - k.length) <= lim && ocrDist(t, k) <= lim) return { name, re: null, line: l0 };
+        }
+      }
+    }
+    return null;
+  };
+  const s = tryLines(lines.slice(0, 15)) || tryLines(lines.slice(15));
+  if (s && s.name === "NEXCO") { const r = lines.join("\n").match(/(西|中|東)日本/); if (r) s.name = `NEXCO${r[1]}日本`; }
+  return s;
+}
+// 支店の名前（「○○店」の行）。店名の行がロゴで読めなくても、支店名は普通の字で印刷されていて読めることが多い
+const OCR_BRANCH_END = /^(.*(?:店|郵便局|営業所|出張所|給油所|サービスエリア|パーキングエリア|SS|SA|PA))/;
+// 紙のふちの読みくず（「|」「]」「」」「ョ」など）と、頭の1文字だけの読みくず（「j 吉野…」「ヨ ○○店」）を外す
+const ocrTrim = s => s.replace(/^[\s|\]\[」』「『。、・'`"<>〇○◯_~=*#:;!?ョ]+|[\s|\]\[」』「『。、・'`"<>〇○◯_~=*#:;!?ョ]+$/g, "")
+  .replace(/^(?:\S\s+)+(?=\S{2})/, "");
+function ocrBranch(lines, shop) {
+  for (const l0 of lines.slice(0, 14)) {
+    if (/来店|当店|店舗|店頭|店長|販売店|お店|各店|全店|加盟店|取扱店|登録番号|TEL|電話|〒|ありがとう|お越し|\d{4}/i.test(l0) || OCR_CARD.test(l0)) continue;
+    let l = l0.replace(/[|\]\[」』「『。、・'`"<>〇○◯_~=*#:;!?]+/g, " ").replace(/\s+/g, " ").trim(), withShop = "";
+    if (shop && shop.re) { const m = l.match(shop.re); if (m) { l = l.slice(m.index + m[0].length); withShop = m[0]; } }   // 同じ行の店名は、印刷どおりの書き方で使う
+    const m = l.match(OCR_BRANCH_END); if (!m) continue;
+    const b = ocrTrim(m[1]).replace(/([^\x00-\x7F]) (?=[^\x00-\x7F])/g, "$1");
+    const jp = (b.match(/[ぁ-んァ-ヶ一-龠々]/g) || []).length;
+    if (b.length < 2 || b.length > 20 || jp < 2) continue;
+    return { name: b, withShop };
+  }
+  return null;
+}
+// 登録番号（T＋13けた）の頭の1けたは、残りの12けたから決まる確かめの数字。読み違いを見分けるのに使う
+function invCheck(d) {
+  if (!/^\d{13}$/.test(d)) return false;
+  let sum = 0; d.slice(1).split("").reverse().forEach((c, i) => { sum += Number(c) * (i % 2 === 0 ? 1 : 2); });
+  return Number(d[0]) === 9 - (sum % 9);
+}
 const OCR_CARD = /クレジット|カード|承認番号|VISA|JCB|Master|AMEX|PayPay|ペイペイ|電子マネー|QUICPay|nanaco|WAON|楽天Edy|Suica|交通系|iD\b|デビット|d払い|楽天ペイ|au PAY/i;
 const OCR_TOTAL = /総合計|合\s*計|通行料金?|ご?利用料金|駐車料金|お?買\s*上(げ)?(金額|合計|計)?|領収金額|ご?請求(金)?額|お?支払(い)?(金)?額|税込(金額|合計)|お会計|現計/;
 const OCR_EXCL = /預り|預かり|お釣|釣り?銭|おつり|つり|お的|消費税|内税|外税|税額|対象|税率|ポイント|残高|割引|値引|点数|数量|小計|内訳|単価/;
@@ -1672,8 +1755,18 @@ function ocrStore(lines) {
   };
   // 手書きの領収書：店の名前は「上記正に領収…」の下にある
   const at = lines.findIndex(l => /上記|正に領収|領収いたしました/.test(l));
+  // ① 一覧の店（＋支店名）
+  const shop = ocrShop(lines), br = ocrBranch(lines, shop);
+  if (shop) {
+    if (br && /郵便局$/.test(br.name)) return br.name.slice(0, 30);            // 日本郵便 → ○○郵便局
+    if (br && !normKey(br.name).includes(normKey(shop.name))) return (br.withShop ? br.withShop + (/[A-Za-z0-9]$/.test(br.withShop) ? " " : "") + br.name : `${shop.name} ${br.name}`).slice(0, 30);
+    return shop.name;
+  }
   if (at >= 0) for (const l of lines.slice(at + 1, at + 6)) { const s = clean(l); if (ok(s) && /会社|商店|店|堂|屋|事務所|工務|㈱|㈲|\(株\)|\(有\)/.test(s)) return s.slice(0, 30); }
-  for (const l of lines.slice(0, 8)) { const s = clean(l); if (ok(s) && !/様$|御中$/.test(s)) return s.slice(0, 30); }
+  // ② 支店名の行（「SD鹿児島宇宿店」など）
+  if (br) return br.name.slice(0, 30);
+  // ③ 上の方の、文字らしい最初の行
+  for (const l of lines.slice(0, 8)) { const s = ocrTrim(clean(l)); if (ok(s) && !/様$|御中$/.test(s)) return s.slice(0, 30); }
   return "";
 }
 // 「計」の前が読みくずだけの行（「合」が読めなかった合計の行）：前に数字がなく、日本語の字は3つまで、小計・税・時計などでない
@@ -1758,14 +1851,23 @@ function parseReceipt(raw, opt) {
   res.rate = has8 && !has10 ? 8 : 10;
   if (!(res.split8 && res.split10)) { res.split8 = 0; res.split10 = 0; }
   // 店名
-  res.store = ocrStore(lines);
-  const brand = text.match(OCR_BRANDS);
-  if (brand && (!res.store || !normKey(res.store).includes(normKey(brand[0])))) res.store = res.store ? `${brand[0]} ${res.store}`.slice(0, 30) : brand[0];
+  res.store = ocrStore(lines); res.storeWhy = "";
   res.card = lines.some(l => OCR_CARD.test(l) && !/ポイント|会員|メンバーズ/.test(l));
-  const inv = fixDigits(text).match(/T\s?(\d[\d\s-]{11,16}\d)/); if (inv) { const d = inv[1].replace(/\D/g, ""); if (d.length === 13) res.invoice = "T" + d; }
+  // 登録番号：確かめの数字が合うものを先に使う（「T」を「1」と読んで14けたになったものも）。合わなければ、T＋13けたをそのまま出す
+  const invC = [], ft = fixDigits(text);
+  ft.replace(/T\s?(\d[\d\s-]{11,16}\d)/g, (x, d) => { invC.push(d.replace(/\D/g, "")); return x; });
+  lines.forEach(l => { if (/登録/.test(l)) { const m = fixDigits(l).match(/(\d[\d\s-]{11,18}\d)/); if (m) invC.push(m[1].replace(/\D/g, "")); } });
+  const invGood = invC.map(d => d.length === 14 ? d.slice(1) : d).find(invCheck);
+  const tm = ft.match(/T\s?(\d[\d\s-]{11,16}\d)/), td = tm ? tm[1].replace(/\D/g, "") : "";
+  res.invOk = !!invGood; res.invoice = invGood ? "T" + invGood : td.length === 13 ? "T" + td : "";
+  // 前に同じ登録番号の店で入れた記録があれば、そのときの摘要と科目を使う（自分で直した店名が次から出る）
+  if (res.invOk && Array.isArray(opt.history)) {
+    const hit = opt.history.filter(e => e.v === res.invoice && e.t && KM[e.k] && KM[e.k].kubun === "出金").sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+    if (hit) { res.store = hit.t; res.storeWhy = "前に同じ登録番号のお店で入れた摘要"; res.kamoku = hit.k; res.kamokuWhy = "前に同じ登録番号のお店で入れた科目"; }
+  }
   // 科目：① 前に同じ店で入れた科目 ② 言葉の決まり
   const key = normKey(res.store);
-  if (key.length >= 2 && Array.isArray(opt.history)) {
+  if (!res.kamoku && key.length >= 2 && Array.isArray(opt.history)) {
     const cnt = {};
     opt.history.forEach(e => { const k = KM[e.k]; if (!k || k.kubun !== "出金" || !e.t) return; const t = normKey(e.t); if (t.includes(key) || (key.includes(t) && t.length >= 3)) cnt[e.k] = (cnt[e.k] || 0) + 1; });
     const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
@@ -2193,7 +2295,7 @@ function ocrClose() {
 // 読み取る前の入力欄を覚えておき、「元に戻す」で戻す
 function ocrUndo() {
   const b = ocr.before; if (!b) return;
-  Object.assign(ui, { date: b.date, kubun: b.kubun, kamoku: b.kamoku, pay: b.pay, rate: b.rate, client: b.client });
+  Object.assign(ui, { date: b.date, kubun: b.kubun, kamoku: b.kamoku, pay: b.pay, rate: b.rate, client: b.client, ocrInv: b.ocrInv || "" });
   $("fAmt").value = b.amt; $("fMemo").value = b.memo; $("more").open = b.more; $("fErr").hidden = true;
   renderDate(); renderForm(); renderDay(); ocrClose(); toast("入力欄を元に戻しました");
 }
@@ -2297,7 +2399,8 @@ function showReceipt(res) {
     return;
   }
   // 入力欄に入れる（登録はしない。確かめてから「登録」を押してもらう）
-  ocr.before = { date: ui.date, kubun: ui.kubun, kamoku: ui.kamoku, pay: ui.pay, rate: ui.rate, client: ui.client, amt: $("fAmt").value, memo: $("fMemo").value, more: $("more").open };
+  ocr.before = { date: ui.date, kubun: ui.kubun, kamoku: ui.kamoku, pay: ui.pay, rate: ui.rate, client: ui.client, ocrInv: ui.ocrInv || "", amt: $("fAmt").value, memo: $("fMemo").value, more: $("more").open };
+  ui.ocrInv = res.invOk ? res.invoice : "";   // 登録するとき記録に残す（次に同じ店を読んだとき、直した店名を出すため）
   const dateMoved = res.date && res.date !== ui.date;
   if (res.date) ui.date = res.date;
   ui.client = null; ui.kubun = "出金"; ui.kamoku = res.kamoku; ui.pay = "現金"; ui.rate = res.rate;
@@ -2310,7 +2413,7 @@ function showReceipt(res) {
   const dl = $("ocrRes"); dl.textContent = "";
   ocrRow(dl, "日付", res.date ? wareki(res.date) : "見つかりませんでした", res.date ? (dateMoved ? "この日付に切り替えました" : "") : `いま選んでいる日（${wareki(ui.date)}）のままです`, !res.date);
   ocrRow(dl, "金額", res.total ? `¥${yen0(res.total)}` : "見つかりませんでした", res.total ? res.totalHow : "手で入れてください", !res.total);
-  ocrRow(dl, "店名", res.store || "見つかりませんでした", res.store ? "摘要に入れました。品名を足すと後で分かりやすくなります" : "", !res.store);
+  ocrRow(dl, "店名", res.store || "見つかりませんでした", res.storeWhy ? `${res.storeWhy}です。摘要に入れました` : res.store ? `摘要に入れました。読み違いがあれば直してください${res.invOk ? "（同じ店の次の読み取りから、直した名前が出ます）" : ""}` : "", !res.store);
   ocrRow(dl, "科目", res.kamoku ? short(res.kamoku) : "決められませんでした", res.kamoku ? `${res.kamokuWhy}。ちがうときは選び直してください` : "「そのほかの科目から選ぶ」から選んでください", !res.kamoku);
   if (res.invoice) ocrRow(dl, "登録番号", res.invoice, "インボイス（適格請求書）の番号があります");
   dl.hidden = false;
@@ -2412,6 +2515,8 @@ $("entryForm").addEventListener("submit", ev => {
   const old = ui.editing ? entries.find(x => x.id === ui.editing) : null;
   const e = { id: old ? old.id : newId(), d: ui.date, k: k.name, a, t: $("fMemo").value.replace(/[\r\n\t]+/g, " ").trim().slice(0, 100),
     r: k.split ? (ui.rate === 8 ? 8 : 10) : null, p: cashOnly(k) || (BANK_OK.has(k.name) && ui.pay === "掛け") ? "現金" : ui.pay, ts: old ? old.ts : Date.now() };
+  const inv = k.kubun === "出金" ? (ui.ocrInv || (old && old.v) || "") : ""; if (inv) e.v = inv;
+  ui.ocrInv = "";
   entries = old ? entries.map(x => x.id === old.id ? e : x) : entries.concat([e]);
   const ok = commit();
   ui.editing = null; ui.kamoku = null; ui.rate = 10; ui.pay = "現金"; ui.client = null;
