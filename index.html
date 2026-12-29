@@ -1575,7 +1575,7 @@ function rollToday() {
 const OCR_RULES = [
   ["車両関係費", 3, /ガソリン|レギュラー(?!コーヒー|サイズ|ソフト)|ハイオク|軽油|給油|洗車|オイル交換|エンジンオイル|タイヤ|車検|自動車整備|車両整備|板金|カー用品|バッテリー交換|ワイパー/],
   ["車両関係費", 2, /ENEOS|エネオス|出光|apollostation|アポロステーション|コスモ石油|宇佐美|キグナス|昭和シェル|JA-?SS|オートバックス|イエローハット|ガソリンスタンド|サービスステーション|モータース|自動車(?!税|重量税)/i],
-  ["旅費交通費", 3, /高速道路|ETC|NEXCO|有料道路|乗車券|特急券|新幹線|タクシー|宿泊|ホテル|旅館|駐車料|駐車場(?!完備|あり|有)|コインパーキング|航空券|フェリー|バス運賃|高速バス|路線バス/],
+  ["旅費交通費", 3, /高速道路|ETC|NEXCO|通行料|料金所|有料道路|乗車券|特急券|新幹線|タクシー|宿泊|ホテル|旅館|駐車料|駐車場(?!完備|あり|有)|コインパーキング|航空券|フェリー|バス運賃|高速バス|路線バス/],
   ["旅費交通費", 2, /JR九州|JR|西鉄|交通局/],
   ["地代家賃", 3, /月極|家賃|賃料|地代|テナント料/],
   ["通信費", 3, /切手|はがき|ハガキ|葉書|レターパック|スマートレター|携帯電話料|電話料|通話料|インターネット(料金|利用料|接続料)|プロバイダ|光回線/],
@@ -1600,21 +1600,22 @@ const OCR_RULES = [
   ["環境衛生費", 3, /ゴミ処理|ごみ処理|産業廃棄物|産廃|リサイクル料|浄化槽|汲み取り/],
 ];
 // 科目の決まりに使わない行：支払方法・ポイント・お店の宣伝・印紙税の承認文・印紙の枠だけの行
-const OCR_NOKW = /ポイント|会員|au\s?PAY|d払い|PayPay|ペイペイ|楽天ペイ|楽天Edy|メルペイ|広告の品|広告品|チラシ(の品|掲載)|印紙税申告納付|税務署承認|^\s*収入印紙\s*$|無料駐車場|駐車場(完備|あり|有)|インターネット(通販|ショップ|で|でも|から|限定)|ギフト(承|券取扱)|ホームページ|https?:|www\./i;
+const OCR_NOKW = /通話料(有料|無料)|フリーダイヤル|お問い?合わ?せ|ポイント|会員|au\s?PAY|d払い|PayPay|ペイペイ|楽天ペイ|楽天Edy|メルペイ|広告の品|広告品|チラシ(の品|掲載)|印紙税申告納付|税務署承認|^\s*収入印紙\s*$|無料駐車場|駐車場(完備|あり|有)|インターネット(通販|ショップ|で|でも|から|限定)|ギフト(承|券取扱)|ホームページ|https?:|www\./i;
 // よく見る店の名前（店名の行が読めなかったときの手がかり）
 const OCR_BRANDS = /ENEOS|エネオス|出光|apollostation|コスモ石油|宇佐美|セブン-?イレブン|ローソン|ファミリーマート|ミニストップ|ダイソー|DAISO|セリア|キャンドゥ|コメリ|ナフコ|ハンズマン|ニシムタ|カインズ|ワークマン|イオン|タイヨー|Aコープ|日本郵便|郵便局|ヤマト運輸|佐川急便|オートバックス|イエローハット/i;
 const OCR_CARD = /クレジット|カード|承認番号|VISA|JCB|Master|AMEX|PayPay|ペイペイ|電子マネー|QUICPay|nanaco|WAON|楽天Edy|Suica|交通系|iD\b|デビット|d払い|楽天ペイ|au PAY/i;
-const OCR_TOTAL = /総合計|合\s*計|お?買\s*上(げ)?(金額|合計|計)?|領収金額|ご?請求(金)?額|お?支払(い)?(金)?額|税込(金額|合計)|お会計|現計/;
+const OCR_TOTAL = /総合計|合\s*計|通行料金?|ご?利用料金|駐車料金|お?買\s*上(げ)?(金額|合計|計)?|領収金額|ご?請求(金)?額|お?支払(い)?(金)?額|税込(金額|合計)|お会計|現計/;
 const OCR_EXCL = /預り|預かり|お釣|釣り?銭|おつり|つり|お的|消費税|内税|外税|税額|対象|税率|ポイント|残高|割引|値引|点数|数量|小計|内訳|単価/;
 // OCR の文字を整える：全角→半角、¥のゆれ、日本語の文字の間の空白を詰める
 function ocrNorm(s) {
   return toHalf(String(s == null ? "" : s)).replace(/\r/g, "")
-    .replace(/[\uFFE5\u00A5\\]/g, "¥").replace(/\u3000/g, " ")
+    .replace(/[\uFFE5\u00A5\\]/g, "¥").replace(/\u3000/g, " ").replace(/言\s?[十†+]/g, "計")   // 「計」が「言十」に分かれたとき
     .split("\n").map(l => fixYen(l.replace(/([^\x00-\x7F]) +(?=[^\x00-\x7F])/g, "$1").replace(/ +/g, " ").trim())).filter(Boolean).join("\n");
 }
 // ¥ の読み違い：「yj50」＝¥150、「y290」「#298」「*¥680」「%510」＝¥…
 // ※古い iPhone（iOS 16.3 以前）は正規表現の後ろ読み「(?<!…)」が使えず、アプリ全体が動かなくなるので使わない
-const fixYen = l => l.replace(/(^|[^A-Za-z0-9])[yY][jJ1l|]\s?(?=[\d.,])/g, "$1¥1").replace(/(^|[^A-Za-z0-9%])(?:[yY#*]+\s?¥?|%)(?=\d)/g, "$1¥").replace(/¥\s*¥/g, "¥");
+// 「yii.386」＝¥11,386（¥1 の 1 を i と読み違えたとき。i が続くときは 1 が続いている）
+const fixYen = l => l.replace(/(^|[^A-Za-z0-9])[yY]([jJ1lIi|!]+)\s?(?=[\d.,])/g, (x, a, b) => a + "¥" + "1".repeat(b.length)).replace(/(^|[^A-Za-z0-9%])(?:[yY#*]+\s?¥?|%)(?=\d)/g, "$1¥").replace(/¥\s*¥/g, "¥");
 // 数字の読み違い（O→0, l→1 など）を、数字の並びの中だけ直す
 const fixDigits = l => l.replace(/[0-9OoIl|]*\d[0-9OoIl|,.]*/g, t => t.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1"));
 // 金額でない数字（日付・時刻・電話・登録番号・割合・数量・小数）を消す
@@ -1622,20 +1623,23 @@ function stripNoise(l) {
   return l.replace(/T\s?\d[\d\s-]{11,16}/g, " ")
     .replace(/\d{2,4}\s*[\/.\-年]\s*\d{1,2}\s*[\/.\-月]\s*\d{1,2}\s*日?/g, " ").replace(/\d{1,2}\s*月\s*\d{1,2}\s*日/g, " ")
     .replace(/令和\s*(\d{1,2}|元)\s*年/g, " ").replace(/R\s?\d{1,2}[.\/]\d{1,2}[.\/]\d{1,2}/g, " ")
-    .replace(/\d{1,2}\s*:\s*\d{2}(\s*:\s*\d{2})?/g, " ").replace(/\(?0\d{1,4}\)?\s*-\s*\d{1,4}\s*-\s*\d{3,4}/g, " ")
+    .replace(/\d{1,2}\s*:\s*\d{2}(\s*:\s*\d{2})?/g, " ").replace(/\(?0\d{1,4}\)?\s*[-ー一―－]\s*\d{1,4}\s*[-ー一―－]\s*\d{2,4}/g, " ")
+    .replace(/\d{1,6}(?:\s*[-ー一―－]\s*\d{1,10}){2,}/g, " ")   // 3つ以上ハイフンでつながった番号（電話・取扱番号・住所）
     .replace(/〒?\s*\d{3}-\d{4}/g, " ").replace(/\d{1,2}(\.\d)?\s*%/g, " ").replace(/\d+\.\d{1,2}(?!\d)\s*(L|ℓ|リットル)?/g, " ")
     .replace(/(No|NO|№|レジ|責|担当|伝票|取引)\s*[.:]?\s*\d+/g, " ").replace(/[x×X＊*]\s*\d{1,3}(?![\d,])/g, " ").replace(/\d{1,3}\s*(点|個|本|枚|コ|ケ|L|ℓ)(?![\d])/g, " ");
 }
 // 1行から金額を拾う：[{v:金額, yen:¥や円が付いているか}]
 function amountsIn(line) {
-  const out = [], s = stripNoise(fixDigits(line)).replace(/(\d)\s*([,.])\s*(?=\d{3}(?!\d))/g, "$1$2")
+  // 「9,.175」「9 , 175」「9、175」＝9,175（区切りが2つ重なった・読点に読み違えたとき）
+  const out = [], s = stripNoise(fixDigits(line)).replace(/(\d)\s*[,.、](?:\s*[,.、])?\s*(?=\d{3}(?!\d))/g, "$1,")
     .replace(/¥\s*(\d[\d ,.]*\d)/g, (x, d) => "¥" + d.replace(/ /g, "")).replace(/(\d[\d ,.]*\d)\s*円/g, (x, d) => d.replace(/ /g, "") + "円");
   const re = /(¥\s*)?(\d{1,3}(?:[,.]\d{3})+|\d{1,9})(?![\d])\s*(円|-|ー|―)?/g; let m;
   while ((m = re.exec(s))) {
     const raw = m[2], v = Number(raw.replace(/[,.]/g, ""));
     if (!(v >= 1 && v <= 99999999)) continue;
     if (/^\d{8,}$/.test(raw) && !m[1]) continue;     // 区切りのない長い数字は番号とみなす
-    out.push({ v, yen: !!(m[1] || (m[3] && m[3] !== "")) || /[,.]/.test(raw) });
+    if (/^0\d/.test(raw)) continue;                   // 0 で始まる数（「044」「0124」）は金額ではない（番号・読み違い）
+    out.push({ v, yen: !!(m[1] || (m[3] && m[3] !== "")) || /[,.]/.test(raw), sep: /[,.]/.test(raw) });
   }
   return out;
 }
@@ -1672,6 +1676,11 @@ function ocrStore(lines) {
   for (const l of lines.slice(0, 8)) { const s = clean(l); if (ok(s) && !/様$|御中$/.test(s)) return s.slice(0, 30); }
   return "";
 }
+// 「計」の前が読みくずだけの行（「合」が読めなかった合計の行）：前に数字がなく、日本語の字は3つまで、小計・税・時計などでない
+function ocrKei(l) {
+  const m = l.match(/^([^\d¥]{0,12}?)計(?!算|量|測)/);
+  return !!m && !/小|税|象|累|点|通|課|時|設|会|ポイント/.test(m[1]) && (m[1].match(/[ぁ-んァ-ヶ一-龠々]/g) || []).length <= 3;
+}
 const normKey = s => toHalf(String(s || "")).replace(/[\s\u3000]/g, "").toLowerCase();
 // 解いた結果：{date, total, totalHow, amounts[], rate, split8, split10, store, kamoku, kamokuWhy, card, invoice, text}
 function parseReceipt(raw, opt) {
@@ -1683,7 +1692,7 @@ function parseReceipt(raw, opt) {
   lines.forEach((l, i) => {
     const a = amountsIn(l); a.forEach(x => all.push(Object.assign({ i }, x)));
     const exc = OCR_EXCL.test(l);
-    const isTot = OCR_TOTAL.test(l) || /^\s*金\s*¥?\s*\d|円\s*也|¥\s*[\d,.]+\s*[-ー―]\s*$/.test(fixDigits(l)) || /^\S?計(?!算)/.test(l);   // 「哲計」＝合計の読み違い
+    const isTot = OCR_TOTAL.test(l) || /^\s*金\s*¥?\s*\d|円\s*也|¥\s*[\d,.]+\s*[-ー―]\s*$/.test(fixDigits(l)) || ocrKei(l);   // 「哲計」「ョ人]- 計」＝合計の読み違い
     if (exc) a.forEach(x => { x.ex = true; });
     if (isTot && !exc) {
       let got = a.filter(x => x.v >= 10);
@@ -1693,7 +1702,8 @@ function parseReceipt(raw, opt) {
       const got = a.filter(x => x.v >= 10); if (got.length) weak.push(Math.max(...got.map(x => x.v)));
     }
   });
-  const yenAll = all.filter(x => x.yen && x.v >= 10);
+  // 1万円以上でカンマのない数（番号の一部や「軽」の読み違いのことが多い）は、合計の行でなければ候補にしない
+  const yenAll = all.filter(x => x.yen && x.v >= 10 && (x.sep || x.v < 10000));
   // お預り − お釣 ＝ 合計（合計の行の数字が欠けたときの確かめ）
   const di = lines.findIndex(l => /預り|預かり/.test(l) && !/対象|税/.test(l));
   let byChange = 0;
@@ -1703,9 +1713,12 @@ function parseReceipt(raw, opt) {
     const chg = ci >= 0 ? Math.max(0, ...amountsIn(lines[ci]).map(x => x.v)) : 0;
     if (dep > 0 && chg > 0 && chg < dep) byChange = dep - chg;
   }
+  // お預り・お釣を別々に（2回読んだとき、片方ずつ読めていれば組み合わせて確かめる：ocrPick）
+  const depV = di >= 0 ? Math.max(0, ...amountsIn(lines[di]).map(x => x.v)) : 0;
+  const cl = lines.find(l => /釣|おつり|お的|お約/.test(l) && !/対象|税/.test(l)), chgV = cl ? Math.max(0, ...amountsIn(cl).map(x => x.v)) : 0;
   const sMax = strong.length ? Math.max(...strong) : 0;
   // 品物の金額を足した数（合計の行より上の金額。1行に1つ。数字が欠けたかの確かめだけに使う）
-  const ti = lines.findIndex(l => (OCR_TOTAL.test(l) || /^\S?計(?!算)/.test(l)) && !OCR_EXCL.test(l));
+  const ti = lines.findIndex(l => (OCR_TOTAL.test(l) || ocrKei(l)) && !OCR_EXCL.test(l));
   let itemSum = 0;
   if (ti > 0) lines.slice(0, ti).forEach(l => { if (OCR_EXCL.test(l) || /対象|税/.test(l)) return; const a = amountsIn(l).filter(x => x.v >= 10); if (a.length) itemSum += a[a.length - 1].v; });
   // 例：合計「も,376」＝¥1,376 の頭の数字が欠けたとき
@@ -1722,16 +1735,25 @@ function parseReceipt(raw, opt) {
   lines.forEach(l => {
     const f = fixDigits(l);
     if (/対象/.test(f) && !/※|★/.test(f)) { const t = f.split("対象").slice(1).join(" "), v = (amountsIn(t)[0] || {}).v; if (v) taxAmts.push(v); }
-    const m = f.match(/(8|10)\s*%?[^\d¥]{0,6}対象[^\d¥]*([¥\d][\d,.¥\s]*)/) || f.match(/(?:軽減|(8))[^\d¥]{0,8}対象[^\d¥]*([¥\d][\d,.¥\s]*)/);
+    const m = f.match(/(8|1\s?0)\s*%?[^\d¥]{0,6}対象[^\d¥]*([¥\d][\d,.¥\s]*)/) || f.match(/(?:軽減|(8))[^\d¥]{0,8}対象[^\d¥]*([¥\d][\d,.¥\s]*)/);
     if (!m) return;
     const v = (amountsIn(m[2])[0] || {}).v || 0; if (!v) return;
-    if (m[1] === "10") res.split10 = res.split10 || v; else res.split8 = res.split8 || v;
+    if (/^1\s?0$/.test(m[1])) res.split10 = res.split10 || v; else res.split8 = res.split8 || v;   // 「1 0%対象」＝10%
   });
   // 片方の税率しか読めなかったとき：合計 − 読めた方 と同じ「対象」の金額があれば、それをもう片方にする
   if (res.total && (res.split8 > 0) !== (res.split10 > 0)) {
     const known = res.split8 || res.split10, other = taxAmts.find(v => v !== known && v + known === res.total);
     if (other) { if (res.split8) res.split10 = other; else res.split8 = other; }
   }
+  // つじつまの確かめに使う数（ocrPick で使う）：消費税の額・カードで払った額
+  const taxes = [], cards = [];
+  lines.forEach(l => {
+    if (/税/.test(l) && !/対象|税率|税込|税抜/.test(l)) amountsIn(l.replace(/^[^税]*税/, "")).forEach(x => taxes.push(x.v));
+    if (OCR_CARD.test(l) && !/ポイント|会員|釣|おつり/.test(l)) amountsIn(l).forEach(x => { if (x.v >= 10) cards.push(x.v); });
+  });
+  // 倍角の行（読み直しで見出しが読めなかったもの。「〔大〕」の印）の金額
+  const bigs = []; lines.forEach(l => { if (/^〔大〕/.test(l) && !OCR_EXCL.test(l)) amountsIn(l).forEach(x => { if (x.v >= 10) bigs.push(x.v); }); });
+  res.facts = { tot: strong, sub: weak, chg: byChange, dep: depV, chgV, item: itemSum, tgt: taxAmts, tax: taxes, card: cards, big: bigs };
   const has8 = res.split8 > 0 || /軽減|[（(]軽[)）]|※|★|8\s*%/.test(text), has10 = res.split10 > 0 || /10\s*%/.test(text);
   res.rate = has8 && !has10 ? 8 : 10;
   if (!(res.split8 && res.split10)) { res.split8 = 0; res.split10 = 0; }
@@ -1761,6 +1783,61 @@ function parseReceipt(raw, opt) {
   }
   return res;
 }
+// 2回読んだ結果（list：[{res, w:重み}]。読み直した方を重く）から、つじつまの合う合計を選ぶ
+// 合計の行・お預り−お釣・小計・カードの額・対象の額・消費税・品物の合計がそろうほど点が高い
+function ocrPick(list) {
+  list = list.filter(x => x && x.res && x.res.facts);
+  const cands = new Set(), named = {};
+  const add = v => { if (v >= 10 && v <= 99999999) cands.add(v); };
+  list.forEach(({ res }) => {
+    const f = res.facts;
+    f.tot.forEach(add); f.sub.forEach(add); f.card.forEach(add); add(f.chg); add(res.total);
+    list.forEach(y => { const g = y.res.facts; if (f.dep > g.chgV && g.chgV > 0) add(f.dep - g.chgV); });
+    f.tgt.forEach((a, i) => f.tgt.forEach((b, j) => { if (i < j) add(a + b); }));
+  });
+  const score = c => {
+    let s = 0; const why = [];
+    const best = (pts, name, test) => {   // 同じ確かめは、いちばん重い読み方の1回だけ数える
+      const w = Math.max(0, ...list.filter(x => test(x.res.facts, x.res)).map(x => x.w));
+      if (w) { s += pts * w; why.push(name); }
+    };
+    best(3, "合計の行", f => f.tot.includes(c));
+    best(3, "お預り−お釣", f => f.chg === c);
+    // お預りとお釣を、別々の読み方から組み合わせたとき
+    if (!why.includes("お預り−お釣") && list.some(x => list.some(y => x !== y && x.res.facts.dep - y.res.facts.chgV === c && y.res.facts.chgV > 0))) { s += 3; why.push("お預り−お釣"); }
+    best(2, "小計", f => f.sub.includes(c));
+    best(2, "カードの額", f => f.card.includes(c));
+    best(1.5, "対象の額", f => f.tgt.includes(c) || f.tgt.some((a, i) => f.tgt.some((b, j) => i < j && a + b === c)));
+    best(1, "品物の合計", f => f.item === c);
+    // 合計の行の数字の頭が欠けた形（「1,376」が「376」）
+    // 同じ読み取りの品物の合計かお預り−お釣とも合うときは、合計の行と同じ重さにする
+    const cut = f => f.tot.some(t => t >= 10 && c > t && String(c).slice(-String(t).length) === String(t));
+    if (!why.includes("合計の行")) {
+      const w3 = Math.max(0, ...list.filter(x => cut(x.res.facts) && (x.res.facts.item === c || x.res.facts.chg === c)).map(x => x.w));
+      if (w3) { s += 3 * w3; why.push("合計の行（頭の数字が欠けた形）"); } else best(1.5, "合計の行（頭の数字が欠けた形）", cut);
+    }
+    best(1.5, "大きい文字の行", f => (f.big || []).includes(c));
+    const tx = [Math.floor(c * 10 / 110), Math.round(c * 10 / 110), Math.floor(c * 8 / 108), Math.round(c * 8 / 108)];
+    best(1.5, "消費税", f => f.tax.some(t => t >= 1 && tx.includes(t)));
+    named[c] = why; return s;
+  };
+  const sc = {}; cands.forEach(c => { sc[c] = score(c); });
+  const order = Array.from(cands).sort((a, b) => sc[b] - sc[a] || b - a);
+  const top = order[0], first = list[list.length - 1] ? list[list.length - 1].res : null;   // 最後＝1回目の読み取り
+  let total = 0, how = "";
+  // 合計の行か、お預り−お釣のどちらかがあり、ほかの数とも合う（または2番目よりはっきり高い）ときだけ選ぶ
+  if (top && sc[top] >= 3 && (named[top].length >= 2 || !order[1] || sc[top] > sc[order[1]])) {
+    total = top;
+    const w = named[top], src = w[0] === "合計の行" ? "合計の行から" : w[0] === "お預り−お釣" ? "お預り−お釣から計算" : `${w[0]}から`;
+    how = w.length >= 2 ? `${src}（${w.slice(1).join("・")}とも合っています）` : src;
+  } else if (first) { total = first.total; how = first.totalHow; }
+  // 金額の候補：選んだ合計、点の高い順、それから読めた金額。8つまで、大きい順に並べる
+  const seen = new Set(), amts = [];
+  const push = v => { if (v && !seen.has(v) && amts.length < 8) { seen.add(v); amts.push(v); } };
+  push(total); order.filter(v => sc[v] > 0).forEach(push);
+  list.slice().reverse().forEach(({ res }) => res.amounts.forEach(push));
+  return { total, how, amounts: amts.sort((a, b) => b - a), score: sc[total] || 0, checks: total && named[total] ? named[total].length : 0 };
+}
 /* </OCR-PARSE> */
 
 /* ---------------- 領収書の読み取り（端末の中だけで文字を読む。写真はどこにも送らず、保存もしない） ---------------- */
@@ -1781,8 +1858,8 @@ async function ocrWorker() {
       logger: m => {
         if (!ocr.busy) return;
         const st = m.status || "";
-        if (st === "recognizing text") ocrProgress(m.progress, "読み取り中…");
-        else if (/load|initializ/.test(st)) ocrProgress(null, "読み取りの準備中…\n（はじめての時だけ、約6MBを読み込みます。Wi-Fiだと速く終わります）");
+        if (st === "recognizing text") { if (!ocr.phase2) ocrProgress(m.progress * 0.8, "読み取り中…"); }   // 読み直しの間は、進み具合を別に出す
+        else if (/load|initializ/.test(st)) ocrProgress(null, "読み取りの準備中…\n（はじめての時だけ、約7MBを読み込みます。Wi-Fiだと速く終わります）");
       },
     });
     await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1", user_defined_dpi: "300" });
@@ -1792,44 +1869,325 @@ async function ocrWorker() {
 }
 function ocrSleepLater() {   // 使い終わって3分たったら、メモリを空ける
   clearTimeout(ocr.idle);
-  ocr.idle = setTimeout(() => { if (ocr.worker && !ocr.busy) { ocr.worker.terminate(); ocr.worker = null; } }, 180000);
+  ocr.idle = setTimeout(() => { if (!ocr.busy) ocrStop(); }, 180000);
 }
-// 写真を整える：長い辺を2000pxに、白黒に、影をならして、濃淡をはっきり
-async function ocrPrep(file) {
-  const url = URL.createObjectURL(file);
+// 写真の中のレシートの紙を探し、傾きを測る（480px に縮めた写真で。数十ミリ秒）
+// 紙＝色の薄い（彩度の低い）明るい所。机の木目などは色があるので外れる。
+// 返り値：{ deg: 傾き（度）, box: 傾きを直した後の紙の範囲（写真の中心からの位置。元の写真の px）か null }
+// force：傾きを測らず、この角度（度）として紙の範囲だけ求める
+function ocrFind(img, W0, H0, force) {
+  const s = Math.min(1, 480 / Math.max(W0, H0)), w = Math.max(16, Math.round(W0 * s)), h = Math.max(16, Math.round(H0 * s));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Uint8Array(n), sat = new Uint8Array(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) { const r = d[i], gg = d[i + 1], b = d[i + 2]; g[j] = (r * 77 + gg * 150 + b * 29) >> 8; sat[j] = Math.max(r, gg, b) - Math.min(r, gg, b); }
+  // 文字の点：まわりより濃く、色のない点（木目は色があるので入らない）
+  const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) { let row = 0; for (let q = 0; q < w; q++) { row += g[y * w + q]; I[(y + 1) * W1 + q + 1] = I[y * W1 + q + 1] + row; } }
+  const R = 5, area = (2 * R + 1) * (2 * R + 1), tx = [], ty = [];
+  for (let y = R; y < h - R; y++) for (let q = R; q < w - R; q++) {
+    const j = y * w + q; if (sat[j] > 45) continue;
+    const m = (I[(y + R + 1) * W1 + q + R + 1] - I[(y - R) * W1 + q + R + 1] - I[(y + R + 1) * W1 + q - R] + I[(y - R) * W1 + q - R]) / area;
+    if (g[j] < m - 18 && m > 80) { tx.push(q - w / 2); ty.push(y - h / 2); }
+  }
+  // 紙の点：色がなく明るい
+  const hist = new Uint32Array(256); let cnt = 0;
+  for (let j = 0; j < n; j++) if (sat[j] < 35) { hist[g[j]]++; cnt++; }
+  let acc = 0, p95 = 255; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cnt * 0.05) { p95 = v; break; } }
+  const T0 = Math.max(100, p95 * 0.6), px = [], py = [];
+  for (let y = 0; y < h; y += 2) for (let q = 0; q < w; q += 2) { const j = y * w + q; if (sat[j] < 35 && g[j] > T0) { px.push(q - w / 2); py.push(y - h / 2); } }
+  // 濃い所が続く範囲（いちばん多い所を含む、すき間3つまで）
+  const span = (vals, lo, hi, frac) => {
+    const L = Math.ceil(hi - lo) + 1, hs = new Float32Array(L); let mx = 0, at = 0;
+    vals.forEach(v => { const k = Math.round(v - lo); if (k >= 0 && k < L) hs[k]++; });
+    for (let k = 0; k < L; k++) if (hs[k] > mx) { mx = hs[k]; at = k; }
+    if (!mx) return null;
+    const th = mx * frac; let a = at, b = at, gap = 0;
+    for (let k = at - 1; k >= 0; k--) { if (hs[k] >= th) { a = k; gap = 0; } else if (++gap > 3) break; }
+    gap = 0; for (let k = at + 1; k < L; k++) { if (hs[k] >= th) { b = k; gap = 0; } else if (++gap > 3) break; }
+    return [a + lo, b + lo];
+  };
+  // 傾き：文字の点が横一列にいちばんそろう角度（±20°）
+  let deg = 0;
+  if (force != null) deg = force;
+  else if (tx.length > 300) {
+    let ix = tx.map((v, k) => k);
+    if (ix.length > 40000) { const st = ix.length / 40000; ix = Array.from({ length: 40000 }, (v, k) => ix[Math.floor(k * st)]); }
+    const L = w + h, hs = new Float64Array(2 * L + 2);
+    const score = a => {
+      const r = a * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); hs.fill(0);
+      for (let k = 0; k < ix.length; k++) { const p = ix[k]; hs[Math.round(ty[p] * cs - tx[p] * sn) + L]++; }
+      let s2 = 0; for (let k = 0; k < hs.length; k++) s2 += hs[k] * hs[k]; return s2;
+    };
+    let bs = score(0);
+    for (let a = -20; a <= 20; a += 1) { const v = score(a); if (v > bs * 1.0001) { bs = v; deg = a; } }
+    const d0 = deg; for (let a = d0 - 0.8; a <= d0 + 0.81; a += 0.2) { const v = score(a); if (v > bs) { bs = v; deg = Math.round(a * 10) / 10; } }
+  }
+  if (force == null && Math.abs(deg) < 0.8) deg = 0;
+  // 紙の範囲（傾きを直した後の向きで）
+  const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+  const rot = (X, Y) => [X.map((v, k) => v * cs + Y[k] * sn), X.map((v, k) => -v * sn + Y[k] * cs)];
+  const RW = w * Math.abs(cs) + h * Math.abs(sn), RH = w * Math.abs(sn) + h * Math.abs(cs);
+  let box = null;
+  if (px.length > n / 4 * 0.05) {
+    const P = rot(px, py), sx = span(P[0], -RW / 2, RW / 2, 0.25);
+    if (sx) {
+      const inX = P[1].filter((v, k) => P[0][k] >= sx[0] && P[0][k] <= sx[1]), sy = span(inX, -RH / 2, RH / 2, 0.25);
+      if (sy) {
+        let x0 = sx[0], x1 = sx[1], y0 = sy[0], y1 = sy[1];
+        // 紙の外に文字の点が多く残る向きは、写真の端まで広げる（影で紙が暗く見えたときなど）
+        const T = rot(tx, ty), nt = Math.max(1, tx.length), out = [0, 0, 0, 0];
+        T[0].forEach((v, k) => { const u = T[1][k]; if (v < x0 - 4) out[0]++; else if (v > x1 + 4) out[1]++; else if (u < y0 - 4) out[2]++; else if (u > y1 + 4) out[3]++; });
+        if (out[0] > nt * 0.04) x0 = -RW / 2; if (out[1] > nt * 0.04) x1 = RW / 2;
+        if (out[2] > nt * 0.04) y0 = -RH / 2; if (out[3] > nt * 0.04) y1 = RH / 2;
+        const mx = (x1 - x0) * 0.03 + 6, my = (y1 - y0) * 0.02 + 6, ip = (x1 - x0) * 0.012 + 3;
+        const inner = { x0: (x0 - ip) / s, y0: (y0 - ip) / s, x1: (x1 + ip) / s, y1: (y1 + ip) / s };   // 紙のすぐ外まで
+        x0 = Math.max(-RW / 2, x0 - mx); x1 = Math.min(RW / 2, x1 + mx); y0 = Math.max(-RH / 2, y0 - my); y1 = Math.min(RH / 2, y1 + my);
+        if ((x1 - x0) * (y1 - y0) < RW * RH * 0.9 && (x1 - x0) > RW * 0.12 && (y1 - y0) > RH * 0.12) box = { x0: x0 / s, y0: y0 / s, x1: x1 / s, y1: y1 / s, inner };
+      }
+    }
+  }
+  return { deg, box };
+}
+// 写真を描く（傾きを直し、紙の所だけ）：ctx にすでに入っている変換の上に重ねる
+function ocrDraw(cx, geo) {
+  cx.translate(-geo.bx0 * geo.sc, -geo.by0 * geo.sc); cx.scale(geo.sc, geo.sc); cx.rotate(-geo.rad);
+  cx.drawImage(geo.img, -geo.W0 / 2, -geo.H0 / 2);
+}
+// 写真を整える：紙の所を切り出し・傾きを直し、長い辺を2000pxに、白黒に、影をならして、濃淡をはっきり
+// 返り値：{ cv: 整えた絵, geo: 元の写真から cv への写し方（読み直しの切り出しに使う） }
+async function ocrPrep(img, f0) {
+  const W0 = img.naturalWidth, H0 = img.naturalHeight; if (!W0 || !H0) throw new Error("image");
+  let f = f0 || { deg: 0, box: null };
+  if (!f0) try { f = ocrFind(img, W0, H0); } catch (e) { /* 見つけられなければ写真全体 */ }
+  const rad = f.deg * Math.PI / 180, RW = W0 * Math.abs(Math.cos(rad)) + H0 * Math.abs(Math.sin(rad)), RH = W0 * Math.abs(Math.sin(rad)) + H0 * Math.abs(Math.cos(rad));
+  const B = f.box || { x0: -RW / 2, y0: -RH / 2, x1: RW / 2, y1: RH / 2 };
+  const long = Math.max(B.x1 - B.x0, B.y1 - B.y0), sc = long > 2000 ? 2000 / long : long < 1200 ? Math.min(2, 1200 / long) : 1;
+  const w = Math.max(1, Math.round((B.x1 - B.x0) * sc)), h = Math.max(1, Math.round((B.y1 - B.y0) * sc));
+  const geo = { img, W0, H0, rad, sc, bx0: B.x0, by0: B.y0, w, h, deg: f.deg, crop: !!f.box };
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  cx.fillStyle = "#808080"; cx.fillRect(0, 0, w, h); cx.imageSmoothingQuality = "high"; ocrDraw(cx, geo); cx.setTransform(1, 0, 0, 1, 0, 0);
+  const id = cx.getImageData(0, 0, w, h), px = id.data, g = new Uint8ClampedArray(w * h);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+  // 影ならし：小さく縮めた明るさ（背景）で割る
+  const bw = Math.max(8, Math.round(w / 24)), bh = Math.max(8, Math.round(h / 24));
+  const gc = document.createElement("canvas"); gc.width = w; gc.height = h;
+  const gx = gc.getContext("2d", { willReadFrequently: true }), gi = gx.createImageData(w, h);
+  for (let j = 0, i = 0; j < g.length; j++, i += 4) { gi.data[i] = gi.data[i + 1] = gi.data[i + 2] = g[j]; gi.data[i + 3] = 255; }
+  gx.putImageData(gi, 0, 0);
+  const sm = document.createElement("canvas"); sm.width = bw; sm.height = bh;
+  const sx = sm.getContext("2d"); sx.imageSmoothingQuality = "high"; sx.drawImage(gc, 0, 0, bw, bh);
+  const bg = document.createElement("canvas"); bg.width = w; bg.height = h;
+  const bx = bg.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingQuality = "high"; bx.filter = "blur(2px)"; bx.drawImage(sm, 0, 0, w, h);
+  const b = bx.getImageData(0, 0, w, h).data;
+  const hist = new Uint32Array(256);
+  for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.min(255, Math.round(g[j] * 255 / Math.max(40, b[i]))); g[j] = v; hist[v]++; }
+  let lo = 0, hi = 255, acc = 0; const n = g.length;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.01) { lo = v; break; } }
+  acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break; } }
+  const span = Math.max(30, hi - lo);
+  for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.max(0, Math.min(255, Math.round((g[j] - lo) * 255 / span))); px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
+  // 紙の外（机など）は白にする：行の端に文字くずが付かないように
+  const IN = f.box ? f.box.inner : null;
+  const ix0 = IN ? Math.max(0, Math.round((IN.x0 - B.x0) * sc)) : 0, ix1 = IN ? Math.min(w, Math.round((IN.x1 - B.x0) * sc)) : w;
+  const iy0 = IN ? Math.max(0, Math.round((IN.y0 - B.y0) * sc)) : 0, iy1 = IN ? Math.min(h, Math.round((IN.y1 - B.y0) * sc)) : h;
+  if (IN) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < ix0 || x >= ix1 || y < iy0 || y >= iy1) { const i = (y * w + x) * 4; px[i] = px[i + 1] = px[i + 2] = 255; }
+  geo.inner = { x0: ix0, x1: ix1, y0: iy0, y1: iy1 };
+  cx.putImageData(id, 0, 0);
+  const gray = new Uint8Array(w * h); for (let j = 0, i = 0; j < gray.length; j++, i += 4) gray[j] = px[i];
+  return { cv, geo, gray };
+}
+// 読み直す所を、元の写真から大きく切り出す（cv の座標 x0〜x1, y0〜y1 を k 倍に）。列ごとに紙の明るさで割って濃淡をそろえ、白い余白を付ける
+function ocrCrop(geo, x0, y0, x1, y1, k) {
+  const cw = Math.max(4, Math.round((x1 - x0) * k)), ch = Math.max(4, Math.round((y1 - y0) * k)), pad = Math.round(ch * 0.35) + 4;
+  const c = document.createElement("canvas"); c.width = cw + pad * 2; c.height = ch + pad * 2;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+  cx.save(); cx.beginPath(); cx.rect(pad, pad, cw, ch); cx.clip();
+  cx.imageSmoothingQuality = "high"; cx.setTransform(k, 0, 0, k, pad - x0 * k, pad - y0 * k); ocrDraw(cx, geo); cx.restore();
+  const id = cx.getImageData(pad, pad, cw, ch), p = id.data, g = new Float32Array(cw * ch);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+  // 列ごとの紙の明るさ（上から85%目の明るさ）を、左右になめらかにして割る
+  const bgc = new Float32Array(cw), col = new Float32Array(ch);
+  for (let q = 0; q < cw; q++) { for (let y = 0; y < ch; y++) col[y] = g[y * cw + q]; col.sort(); bgc[q] = col[Math.min(ch - 1, Math.floor(ch * 0.85))]; }
+  const R = Math.max(2, Math.round(ch / 3)), bs = new Float32Array(cw);
+  for (let q = 0; q < cw; q++) { let s = 0, m = 0; for (let t = Math.max(0, q - R); t <= Math.min(cw - 1, q + R); t++) { s += bgc[t]; m++; } bs[q] = Math.max(30, s / m); }
+  const hs = new Uint32Array(256);
+  for (let y = 0; y < ch; y++) for (let q = 0; q < cw; q++) { const j = y * cw + q, v = Math.min(255, g[j] * 255 / bs[q]); g[j] = v; hs[v | 0]++; }
+  let lo = 0, acc = 0; for (let v = 0; v < 256; v++) { acc += hs[v]; if (acc > g.length * 0.02) { lo = v; break; } }
+  const sp = Math.max(40, 245 - lo);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) { const v = Math.max(0, Math.min(255, Math.round((g[j] - lo) * 255 / sp))); p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+  // 上下の行のはみ出し（切れ端）を消す：まん中の文字の帯から、インクのない行で区切られた外側を白に
+  {
+    const ink = new Uint32Array(ch); for (let y = 0; y < ch; y++) { let c2 = 0; for (let q = 0; q < cw; q++) if (p[(y * cw + q) * 4] < 110) c2++; ink[y] = c2; }
+    let at = Math.floor(ch / 2); for (let y = Math.floor(ch * 0.25); y < Math.ceil(ch * 0.75); y++) if (ink[y] > ink[at]) at = y;
+    const lim = Math.max(1, cw * 0.004); let a = at, b = at;
+    while (a > 0 && ink[a - 1] > lim) a--; while (b < ch - 1 && ink[b + 1] > lim) b++;
+    if (b - a + 1 >= ch * 0.3) for (let y = 0; y < ch; y++) if (y < a - 1 || y > b + 1) for (let q = 0; q < cw; q++) { const i = (y * cw + q) * 4; p[i] = p[i + 1] = p[i + 2] = 255; }
+  }
+  cx.putImageData(id, pad, pad);
+  return c;
+}
+// 金額の列を自分で探す：レシートの金額は右にそろっている。整えた絵（gray）の右側で、インクのある行の帯を探し、
+// それぞれの帯の右端のかたまり（＝金額）の範囲を返す。1回目の読み取りの行の分け方がくずれても（倍角の合計など）使える。
+function ocrRows(gray, geo) {
+  const w = geo.w, I = geo.inner, ink = v => v < 110, H = I.y1 - I.y0;
+  // 紙のふち（縦の線のように上から下までインクがある列）は外す
+  let X0 = I.x0, X1 = I.x1;
+  const colFrac = x => { let c = 0; for (let y = I.y0; y < I.y1; y += 2) if (ink(gray[y * w + x])) c++; return c / Math.max(1, H / 2); };
+  const edge = Math.round((X1 - X0) * 0.1);
+  for (let x = X1 - 1; x > X1 - edge; x--) if (colFrac(x) > 0.25) { X1 = x - 2; }
+  for (let x = X0; x < X0 + edge; x++) if (colFrac(x) > 0.25) { X0 = x + 2; }
+  const Wi = Math.max(1, X1 - X0), xa = X0 + Math.round(Wi * 0.42), xb = X0 + Math.round(Wi * 0.62), rowInk = new Uint32Array(geo.h);
+  // 行の帯は、右の金額の所（右 4 割）のインクで探す（傾きが少し残っても行がくっつきにくい）
+  for (let y = I.y0; y < I.y1; y++) { let c = 0; const o = y * w; for (let x = xb; x < X1; x++) if (ink(gray[o + x])) c++; rowInk[y] = c; }
+  const lim = Math.max(2, Wi * 0.003), runs = [];
+  for (let y = I.y0, a = -1, gap = 0; y <= I.y1; y++) {
+    const on = y < I.y1 && rowInk[y] > lim;
+    if (on) { if (a < 0) a = y; gap = 0; }
+    else if (a >= 0 && (++gap > 1 || y === I.y1)) { runs.push([a, y - gap]); a = -1; gap = 0; }
+  }
+  if (!runs.length || H < 20) return [];
+  const med = arr => { const v = arr.slice().sort((p, q) => p - q); return v[Math.floor(v.length / 2)] || 0; };
+  let mh = med(runs.map(r => r[1] - r[0] + 1).filter(v => v >= 8)) || 12;
+  // 行と行がくっついた帯は、インクのいちばん少ない所で分ける
+  for (let pass = 0; pass < 3; pass++) {
+    const nx = [];
+    runs.forEach(r => {
+      const hh = r[1] - r[0] + 1;
+      if (hh < mh * 1.7) { nx.push(r); return; }
+      let at = -1, mn = Infinity, mean = 0;
+      for (let y = r[0]; y <= r[1]; y++) mean += rowInk[y]; mean /= hh;
+      for (let y = r[0] + Math.round(hh * 0.3); y <= r[0] + Math.round(hh * 0.7); y++) if (rowInk[y] < mn) { mn = rowInk[y]; at = y; }
+      if (at > 0 && mn < mean * 0.25) { nx.push([r[0], at - 1], [at + 1, r[1]]); } else nx.push(r);
+    });
+    runs.length = 0; nx.forEach(r => runs.push(r));
+  }
+  mh = med(runs.map(r => r[1] - r[0] + 1).filter(v => v >= 8)) || mh;
+  const rows = [];
+  runs.forEach(r => {
+    const hh = r[1] - r[0] + 1; if (hh < mh * 0.45 || hh > mh * 4) return;   // 点線・ごみ・大きすぎる所（ロゴなど）は外す
+    const col = new Uint16Array(X1 - X0);
+    for (let y = r[0]; y <= r[1]; y++) { const o = y * w; for (let x = X0; x < X1; x++) if (ink(gray[o + x])) col[x - X0]++; }
+    // 右から見て最初のかたまり。右端の細いかたまり（紙のふち・影）は飛ばす
+    let from = X1 - X0 - 1, xr = -1, xl = -1;
+    for (let t = 0; t < 3; t++) {
+      xr = -1; for (let x = from; x >= 0; x--) if (col[x] > 0) { xr = x; break; }
+      if (xr < 0) break;
+      let gap = 0; const gmax = Math.max(4, hh * 0.9); xl = xr;
+      for (let x = xr - 1; x >= 0; x--) { if (col[x] > 0) { xl = x; gap = 0; } else if (++gap > gmax) break; }
+      if (xr - xl < hh * 0.8 && xr > (X1 - X0) * 0.93) { from = xl - 1; continue; }
+      break;
+    }
+    if (xr < 0 || xr + X0 < xa) return;
+    if (xl + X0 < X0 + Wi * 0.25) return;   // 左端から続く文（見出しや案内文）は金額の列ではない
+    rows.push({ y0: r[0], y1: r[1], x0: xl + X0, x1: xr + X0, h: hh, big: hh > mh * 1.45, X0 });
+  });
+  return rows;
+}
+// 金額を読み直す：ocrRows で見つけた金額を、元の写真から切り出して大きくし、数字の読み取り（engnum）で読む。
+// 見出しは1回目の読み取りの同じ高さの行から取り、読めていなければ（倍角の「合 計」など）jpn で見出しの所だけ読み直す。
+// engnum が使えないときは、jpn で数字だけに絞って読む。日付の行も jpn で大きくして読み直す。
+// 返り値：{ text: 読み直した行（見出し 金額）を並べた文字, date: 日付の行を読み直した文字 }
+const OCR_KEYL = /計|預|釣|おつり|お的|対象|税|クレジット|カード|現金|請求|支払|会計|領収金額|料金|PAY|ペイ|電子マネー/i;
+const OCR_SKIPL = /点数|登録|番号|TEL|電話|※|軽減|ポイント|通数|料金所|通話|年.{0,3}月|\d{1,2}:\d{2}/;
+// ok(文字)：読み直した金額だけで、つじつまの合う合計が決まるか（決まれば見出しの読み直しは省く）
+// limit：読み直しに使ってよい時間（ミリ秒）。過ぎたら、そこまでの結果で終える（古い iPhone で待たせすぎないため）
+// prep：1回目に読んだ絵、prepR：金額の列を探す絵（傾きを直したもの。直さないときは prep と同じ）
+async function ocrReread(w, w2, prep, prepR, data, run, onStep, ok, limit) {
+  const t0 = Date.now(), late = () => Date.now() - t0 > (limit || 4000);
+  const geo = prepR.geo, rows = ocrRows(prepR.gray, geo), got = { text: "", date: "" };
+  // 1回目の絵の座標 → 金額の列を探した絵の座標
+  const gu = prep.geo, mapB = b => {
+    if (prep === prepR) return b;
+    const pt = (x, y) => {
+      const px = x / gu.sc + gu.bx0, py = y / gu.sc + gu.by0, c1 = Math.cos(gu.rad), s1 = Math.sin(gu.rad);
+      const ox = px * c1 - py * s1, oy = px * s1 + py * c1, c2 = Math.cos(-geo.rad), s2 = Math.sin(-geo.rad);
+      return [((ox * c2 - oy * s2) - geo.bx0) * geo.sc, ((ox * s2 + oy * c2) - geo.by0) * geo.sc];
+    };
+    const q = [pt(b.x0, b.y0), pt(b.x1, b.y0), pt(b.x0, b.y1), pt(b.x1, b.y1)];
+    return { x0: Math.min.apply(null, q.map(v => v[0])), x1: Math.max.apply(null, q.map(v => v[0])), y0: Math.min.apply(null, q.map(v => v[1])), y1: Math.max.apply(null, q.map(v => v[1])) };
+  };
+  const W = [], LN = [];
+  (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { if (l.bbox && l.text) LN.push(l); })));
+  // 日付の行（「年」「月」か、26/12/28 のような形がある行）。見つからなければ、時刻（21:05）のある行（日付と同じ行のことが多い）
+  const dl = LN.find(l => { const t = ocrNorm(l.text); return /\d/.test(t) && (/年.{0,4}月|月.{0,4}日/.test(t) || /\d{2,4}\s*[\/.]\s*\d{1,2}\s*[\/.]\s*\d{1,2}/.test(t)); })
+    || LN.find(l => /\d{1,2}\s*:\s*\d{2}/.test(ocrNorm(l.text)) && /\d{2}.{0,4}\d{1,2}.{0,4}\d{1,2}/.test(ocrNorm(l.text).replace(/\d{1,2}\s*:\s*\d{2}/g, "")));
+  (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(x => { if (x.bbox && x.text && x.text.trim()) W.push({ text: x.text, bbox: mapB(x.bbox) }); }))));
+  // それぞれの行の見出し：1回目に読んだ言葉のうち、まん中の高さがこの行の帯に入り、金額より左にあるもの
+  // （1回目の行の分け方がくずれていても、言葉ごとの位置で拾う）
+  rows.forEach(r => {
+    const ws = W.filter(x => { const cy = (x.bbox.y0 + x.bbox.y1) / 2; return cy >= r.y0 - r.h * 0.1 && cy <= r.y1 + r.h * 0.1 && x.bbox.x1 <= r.x0 + r.h * 0.2 && x.bbox.y1 - x.bbox.y0 < r.h * 2.5; });
+    r.lab = ocrNorm(ws.sort((a, b) => a.bbox.x0 - b.bbox.x0).map(x => x.text).join(" "));
+    r.key = OCR_KEYL.test(r.lab) && !OCR_SKIPL.test(r.lab);
+  });
+  // 多すぎるときは、見出しの言葉がある行・倍角の行とその近くを優先（最大22行）
+  let use = rows;
+  if (rows.length > 22) {
+    const imp = rows.map((r, i) => (r.key || r.big ? i : -1)).filter(i => i >= 0), d = i => Math.min(99, ...imp.map(j => Math.abs(i - j)));
+    use = rows.map((r, i) => ({ r, i, d: d(i) })).sort((a, b) => a.d - b.d || b.i - a.i).slice(0, 22).sort((a, b) => a.i - b.i).map(x => x.r);
+  }
+  // 見出しを読み直す行：見出しの言葉が読めていない、倍角か下の方の行（最大8行）
+  const re = use.map((r, i) => ({ r, i })).filter(x => !x.r.key && x.r.x0 - geo.inner.x0 > x.r.h * 1.5 && (x.r.big || x.i >= use.length * 0.3)).slice(-10).map(x => x.r);
+  const n = use.length + re.length; let done = 0;
+  const step = () => { done++; if (onStep) onStep(Math.min(1, done / n)); };
+  // 文字の高さを 40px くらいに（切り出しの幅は 1600px まで）
+  const crop = (x0, y0, x1, y1, hh) => ocrCrop(geo, x0, y0, x1, y1, Math.max(0.5, Math.min(4, 40 / hh, 1600 / Math.max(1, x1 - x0))));
+  const join = () => use.filter(r => /\d/.test(r.amt || "")).map(r => `${r.big && !r.key ? "〔大〕" : ""}${r.lab} ${r.amt}`.trim()).join("\n");
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image")); i.src = url; });
-    const W0 = img.naturalWidth, H0 = img.naturalHeight; if (!W0 || !H0) throw new Error("image");
-    const long = Math.max(W0, H0), sc = long > 2000 ? 2000 / long : long < 1200 ? Math.min(2, 1200 / long) : 1;
-    const w = Math.round(W0 * sc), h = Math.round(H0 * sc);
-    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
-    const id = cx.getImageData(0, 0, w, h), px = id.data, g = new Uint8ClampedArray(w * h);
-    for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
-    // 影ならし：小さく縮めた明るさ（背景）で割る
-    const bw = Math.max(8, Math.round(w / 24)), bh = Math.max(8, Math.round(h / 24));
-    const gc = document.createElement("canvas"); gc.width = w; gc.height = h;
-    const gx = gc.getContext("2d", { willReadFrequently: true }), gi = gx.createImageData(w, h);
-    for (let j = 0, i = 0; j < g.length; j++, i += 4) { gi.data[i] = gi.data[i + 1] = gi.data[i + 2] = g[j]; gi.data[i + 3] = 255; }
-    gx.putImageData(gi, 0, 0);
-    const sm = document.createElement("canvas"); sm.width = bw; sm.height = bh;
-    const sx = sm.getContext("2d"); sx.imageSmoothingQuality = "high"; sx.drawImage(gc, 0, 0, bw, bh);
-    const bg = document.createElement("canvas"); bg.width = w; bg.height = h;
-    const bx = bg.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingQuality = "high"; bx.filter = "blur(2px)"; bx.drawImage(sm, 0, 0, w, h);
-    const b = bx.getImageData(0, 0, w, h).data;
-    const hist = new Uint32Array(256);
-    for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.min(255, Math.round(g[j] * 255 / Math.max(40, b[i]))); g[j] = v; hist[v]++; }
-    let lo = 0, hi = 255, acc = 0; const n = g.length;
-    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.01) { lo = v; break; } }
-    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break; } }
-    const span = Math.max(30, hi - lo);
-    for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = Math.max(0, Math.min(255, Math.round((g[j] - lo) * 255 / span))); px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
-    cx.putImageData(id, 0, 0);
-    return cv;
-  } finally { URL.revokeObjectURL(url); }
+    // ① 金額（数字の読み取り係。なければ jpn で数字だけに絞る）
+    const wr = w2 || w;
+    if (!w2) await w.setParameters({ tessedit_pageseg_mode: "7", tessedit_char_whitelist: "0123456789¥￥\\,.()-円" });
+    // 大事な行（見出しの言葉・倍角・下の方）から先に読む：時間切れのときに残るのは、大事でない行だけ
+    const order = use.map((r, i) => ({ r, i, p: r.key || r.big ? 0 : i >= use.length * 0.4 ? 1 : 2 })).sort((a, b) => a.p - b.p || b.i - a.i).map(x => x.r);
+    for (const r of order) {
+      if (late()) break;
+      const res = await wr.recognize(crop(r.x0 - r.h * 0.3, r.y0 - r.h * 0.12, r.x1 + r.h * 0.3, r.y1 + r.h * 0.12, r.h)); if (run !== ocr.run) return got;
+      // 英数字で読むと ¥ が「7」「Y」、カンマが「.」になることがある。¥ の前に付く「“」などは消す
+      r.amt = ocrNorm((res.data.text || "").replace(/[“”"'`‘’]/g, " ")).replace(/\s+/g, " ").trim(); step();
+    }
+    await w.setParameters({ tessedit_pageseg_mode: "7", tessedit_char_whitelist: "" });
+    // ② 日付の行（jpn で大きくして）
+    if (dl && !late()) {
+      const y0 = dl.bbox.y0, y1 = dl.bbox.y1, ch = Math.max(6, (y1 - y0) * 0.8);
+      const x0 = Math.max(0, dl.bbox.x0 - ch * 0.3), x1 = Math.min(gu.w, dl.bbox.x1 + ch * 0.3);
+      const res = await w.recognize(ocrCrop(gu, x0, y0 - ch * 0.15, x1, y1 + ch * 0.15, Math.max(0.5, Math.min(4, 40 / ch, 1600 / Math.max(1, x1 - x0))))); if (run !== ocr.run) return got;
+      got.date = res.data.text || "";
+    }
+    // ③ 見出しの読み直し：金額だけでは合計が決まらないときだけ（倍角の「合 計」「お 預 り」など）
+    if (!(ok && ok(join()))) {
+      for (const r of re) {
+        if (late()) break;
+        const res = await w.recognize(crop(geo.inner.x0, r.y0 - r.h * 0.12, r.x0 - r.h * 0.2, r.y1 + r.h * 0.12, r.h)); if (run !== ocr.run) return got;
+        const t = ocrNorm(res.data.text || ""); if (OCR_KEYL.test(t) && !OCR_SKIPL.test(t)) { r.lab = t; r.key = true; } step();
+      }
+    }
+  } finally {
+    await w.setParameters({ tessedit_pageseg_mode: "6", tessedit_char_whitelist: "" });
+  }
+  got.text = join();
+  return got;
+}
+// 数字の読み直し用の読み取り係（engnum：英数字の文字の形だけのデータ、約1.3MB）。用意できなければ null
+async function ocrWorker2() {
+  if (ocr.worker2) return ocr.worker2;
+  if (ocr.w2fail) return null;
+  try {
+    // 数字用の学習データが無い・読めないとき、tesseract.js は待ち続けてしまうので、errorHandler で失敗として受け取る
+    const w = await new Promise((ok, ng) => {
+      Tesseract.createWorker("engnum", 1, { workerPath: "ocr/worker.min.js", corePath: "ocr/", langPath: "ocr", gzip: true, workerBlobURL: false, errorHandler: e => ng(e) }).then(ok, ng);
+    });
+    await w.setParameters({ tessedit_pageseg_mode: "7", preserve_interword_spaces: "1", user_defined_dpi: "300" });
+    ocr.worker2 = w; return w;
+  } catch (e) { ocr.w2fail = true; return null; }
+}
+function ocrStop() {   // 読み取り係をどちらも止めて、メモリを空ける
+  [ocr.worker, ocr.worker2].forEach(w => { if (w) { try { w.terminate(); } catch (x) { /* 何もしない */ } } });
+  ocr.worker = null; ocr.worker2 = null;
 }
 function ocrClose() {
-  if (ocr.busy) { ocr.run++; ocr.busy = false; if (ocr.worker) { ocr.worker.terminate(); ocr.worker = null; } }
+  if (ocr.busy) { ocr.run++; ocr.busy = false; ocr.phase2 = false; ocrStop(); }
   $("ocrBox").hidden = true; ocr.res = null; ocr.before = null;
 }
 // 読み取る前の入力欄を覚えておき、「元に戻す」で戻す
@@ -1840,29 +2198,83 @@ function ocrUndo() {
   renderDate(); renderForm(); renderDay(); ocrClose(); toast("入力欄を元に戻しました");
 }
 async function readReceipt(file) {
-  const run = ++ocr.run; ocr.busy = true; clearTimeout(ocr.idle);
+  const run = ++ocr.run; ocr.busy = true; ocr.phase2 = false; clearTimeout(ocr.idle);
   const box = $("ocrBox"); box.hidden = false;
   ["ocrRes", "ocrAmtBox", "ocrWarn", "ocrRawBox", "ocrGo", "ocrUndo"].forEach(id => { $(id).hidden = true; });
   $("ocrClose").textContent = "やめる";
   ocrProgress(null, "写真を整えています…");
   box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const url = URL.createObjectURL(file);
   try {
-    const cv = await ocrPrep(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("image")); i.src = url; });
+    // 紙の範囲と傾き。6°より小さい傾きは、1回目の読み取りでは直さない（読み取りの側で吸収でき、回すと字が少しぼけるため）。
+    // 金額の列を探す絵だけ、傾きを直して別に作る（行の帯がくっつかないように）
+    const t0 = Date.now(), W0 = img.naturalWidth, H0 = img.naturalHeight;
+    let f = null; try { f = ocrFind(img, W0, H0); } catch (e) { f = null; }
+    const small = !!(f && f.deg && Math.abs(f.deg) < 6);
+    let fu = f; if (small) { try { fu = ocrFind(img, W0, H0, 0); } catch (e) { fu = { deg: 0, box: null }; } }
+    const prep = await ocrPrep(img, fu || undefined);
+    const prepR = small ? await ocrPrep(img, f) : prep;
     if (run !== ocr.run) return;
     const w = await ocrWorker();
     if (run !== ocr.run) return;
     ocrProgress(0, "読み取り中…");
-    const r = await w.recognize(cv);
+    const t1 = Date.now(), r = await w.recognize(prep.cv, {}, { text: true, blocks: true });
     if (run !== ocr.run) return;
-    ocr.busy = false; ocrSleepLater();
-    const res = parseReceipt(r.data.text || "", { today: todayIso(), history: entries });
+    // 金額の行だけ読み直す（うまくいかなくても1回目の結果で続ける）
+    const t2 = Date.now(); let text2 = "", date2 = "";
+    ocr.phase2 = true; ocrProgress(0.8, "金額を確かめています…");
+    try {
+      const w2 = await ocrWorker2(); if (run !== ocr.run) return;
+      const opt0 = { today: todayIso(), history: [] }, res0 = parseReceipt(r.data.text || "", opt0);
+      const ok = t => ocrPick([{ res: parseReceipt(t, opt0), w: 1.2 }, { res: res0, w: 1 }]).checks >= 2;
+      const g = await ocrReread(w, w2, prep, prepR, r.data, run, p => ocrProgress(0.8 + 0.2 * p), ok, Math.min(6000, Math.max(2000, t2 - t1))); text2 = g.text; date2 = g.date;   // 読み直しは1回目と同じくらいの時間まで
+    } catch (e) { text2 = ""; ocrStop(); }
+    if (run !== ocr.run) return;
+    ocr.busy = false; ocr.phase2 = false; ocrSleepLater();
+    const opt = { today: todayIso(), history: entries };
+    const res = parseReceipt(r.data.text || "", opt);
+    // 日付：1回目と、日付の行を大きくして読み直したもの。曜日が読めたら曜日の合う方、なければ新しい方（レシートはふつう最近のもの）
+    const d2 = date2 ? ocrDate(ocrNorm(date2), opt.today) : "";
+    const wkOf = t => { const m = String(t || "").match(/[(（]\s*([日月火水木金土])\s*[)）]/); return m ? m[1] : ""; };
+    const wkIs = iso => "日月火水木金土"[new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).getUTCDay()];
+    const wk = wkOf(date2) || wkOf((res.text.split("\n").find(l => /年.{0,4}月|\d{2,4}\s*[\/.]\s*\d{1,2}\s*[\/.]\s*\d{1,2}/.test(l)) || ""));
+    const dc = [res.date, d2].filter(Boolean).sort().reverse();
+    // 曜日がどれとも合わないときは、日の数字が1けただけ違う日で曜日の合うものが1つだけあれば、それに直す（5と6の読み違いなど）
+    const wkFix = d => {
+      const ok = [];
+      for (let n = 1; n <= 31; n++) {
+        const dd = String(n).padStart(2, "0"), iso = d.slice(0, 8) + dd, dt = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, n));
+        if (dt.getUTCDate() !== n || iso > opt.today || dd.split("").filter((c, i) => c !== d[8 + i]).length !== 1) continue;
+        if (wkIs(iso) === wk) ok.push(iso);
+      }
+      return ok.length === 1 ? ok[0] : "";
+    };
+    res.date = (wk && (dc.find(d => wkIs(d) === wk) || dc.map(wkFix).find(Boolean))) || dc[0] || "";
+    if (text2) {
+      const res2 = parseReceipt(text2, opt), p = ocrPick([{ res: res2, w: 1.2 }, { res, w: 1 }]);
+      res.total = p.total; res.totalHow = p.how; res.amounts = p.amounts;
+      // 8%・10%の分け方：合計と合う方を使う。片方が1けただけ違うときは、合計から引いた数に直す（合わなければ分けない）
+      const fixSplit = x => {
+        if (!(x.split8 && x.split10) || !res.total) return null;
+        if (x.split8 + x.split10 === res.total) return [x.split8, x.split10];
+        const one = (a, b) => { const s1 = String(a), s2 = String(b); return s1.length === s2.length && s1.split("").filter((c, i) => c !== s2[i]).length === 1; };
+        if (res.total > x.split10 && one(res.total - x.split10, x.split8)) return [res.total - x.split10, x.split10];
+        if (res.total > x.split8 && one(res.total - x.split8, x.split10)) return [x.split8, res.total - x.split8];
+        return null;
+      };
+      const sp = fixSplit(res2) || fixSplit(res);
+      if (sp) { res.split8 = sp[0]; res.split10 = sp[1]; }
+      else if (res.split8 && res.split10) { res.split8 = 0; res.split10 = 0; }
+    }
+    res.dbg = { deg: prepR.geo.deg, crop: prep.geo.crop, w: prep.geo.w, h: prep.geo.h, ms: [t1 - t0, t2 - t1, Date.now() - t2], text2, date2 };
     showReceipt(res);
   } catch (e) {
     if (run !== ocr.run) return;
-    ocr.busy = false; if (ocr.worker) { try { ocr.worker.terminate(); } catch (x) { /* 何もしない */ } ocr.worker = null; }
+    ocr.busy = false; ocr.phase2 = false; ocrStop();
     ocrProgress(null, String(e && e.message) === "image" ? "写真を開けませんでした。別の写真で試してください。" : "読み取りの準備ができませんでした。\n電波のよい所で、もう一度ためしてください（はじめての時はインターネットが必要です）。");
     $("ocrClose").textContent = "閉じる";
-  }
+  } finally { URL.revokeObjectURL(url); }
 }
 function ocrRow(dl, label, value, note, none) {
   const dt = document.createElement("dt"); dt.textContent = label;

@@ -8,7 +8,7 @@
  *
  * ■ 記録データ（localStorage / IndexedDB）はここでは一切扱いません。
  */
-const CACHE = "nikkeicho-v3";
+const CACHE = "nikkeicho-v4";
 const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const INDEX = "./index.html";
 const NET_TIMEOUT = 3500;   // 画面（index.html）をネットから取るのを待つ時間（ミリ秒）

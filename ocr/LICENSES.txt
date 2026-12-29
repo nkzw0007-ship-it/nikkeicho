@@ -3,6 +3,7 @@
 tesseract.min.js / worker.min.js : tesseract.js 7.0.0 (Apache-2.0)
 tesseract-core-*.wasm.js : tesseract.js-core 6.1.2 (Apache-2.0)  ※relaxedsimd は simd 版の写し
 jpn.traineddata.gz : @tesseract.js-data/jpn 1.0.0 (4.0.0_best_int, MIT / Tesseract tessdata Apache-2.0)
+engnum.traineddata.gz : @tesseract.js-data/eng 1.0.0 (4.0.0_best_int) から単語辞書を除いたもの（金額の数字の読み直し用。MIT / Tesseract tessdata Apache-2.0）
 
 =============== tesseract.js LICENSE ===============
                                  Apache License
